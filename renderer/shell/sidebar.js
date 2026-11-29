@@ -2,35 +2,71 @@
 'use strict';
 
 // ---------- subagent indicators ----------
-// Pac-Man-style chomper for a running subagent; currentColor so each takes its palette colour.
-const CHOMP_OPEN = 'M8 8L13.73 3.99A7 7 0 1 0 13.73 12.01Z';
-const CHOMP_SHUT = 'M8 8L14.97 7.39A7 7 0 1 0 14.97 8.61Z';
-function chomper(i) {
-  const el = h('span', { class: `chomper bot-c${i % 6}`, 'aria-hidden': 'true' });
-  el.innerHTML =
-    `<svg viewBox="0 0 16 16" width="1em" height="1em"><path fill="currentColor" d="${CHOMP_OPEN}">` +
-    `<animate attributeName="d" dur="0.36s" begin="${(i * 0.09).toFixed(2)}s" repeatCount="indefinite" ` +
-    `values="${CHOMP_OPEN};${CHOMP_SHUT};${CHOMP_OPEN}"/></path></svg>`;
-  return el;
-}
-
-// One small, distinctly coloured bot per running subagent (main agent is the row's icon).
-const MAX_BOTS = 5;
-function agentBots(agents = []) {
-  if (!agents.length) return null;
-  const shown = agents.slice(0, MAX_BOTS);
-  return h(
-    'span',
-    { class: 'ws-agents', title: `${agents.length} subagent${agents.length > 1 ? 's' : ''} running:\n${agents.map((a) => `• ${a.type}`).join('\n')}` },
-    shown.map((_, i) => chomper(i)),
-    agents.length > MAX_BOTS ? h('span', { class: 'ws-agents-more' }, `+${agents.length - MAX_BOTS}`) : null,
-  );
-}
 
 // ---------- sidebar ----------
 let dragId = null;
-// 2500 → 2.5k so the diff stat never has to truncate.
-const fmtCount = (n) => (n >= 10000 ? `${Math.round(n / 1000)}k` : n >= 1000 ? `${(n / 1000).toFixed(1).replace(/\.0$/, '')}k` : String(n));
+
+// Relative time for a session row ("now", "4m", "3h", "2d").
+const fmtAgo = (ts) => {
+  if (!ts) return '';
+  const s = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (s < 60) return 'now';
+  if (s < 3600) return `${Math.floor(s / 60)}m`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h`;
+  return `${Math.floor(s / 86400)}d`;
+};
+const lastActiveOf = (ws) => Math.max(ws.lastActive || 0, S.runtime[ws.id]?.at || 0);
+
+// One dot per session, and it carries the whole status: green while the agent works,
+// amber when it needs you, mint when a finished turn is unread, quiet grey when all is seen.
+function dotState(st, r) {
+  if (st === 'running' || st === 'starting') return 'running';
+  if (st === 'waiting') return 'waiting';
+  if (r.unread) return 'unread';
+  if (st === 'done') return 'done';
+  if (st === 'exited') return 'exited';
+  return 'idle';
+}
+
+// ---------- pinned sessions (kept at the top of their repository) ----------
+const pinned = new Set(store.json('deck.pinned', []));
+const savePinned = () => store.setJson('deck.pinned', [...pinned]);
+function togglePin(id) {
+  pinned.has(id) ? pinned.delete(id) : pinned.add(id);
+  savePinned();
+  renderSidebar();
+}
+
+// ---------- session filter ----------
+let filterText = '';
+(() => {
+  const btn = $('#btn-filter-sessions');
+  const row = $('#sidebar-filter');
+  const input = $('#sidebar-filter-input');
+  btn.addEventListener('click', () => {
+    const showing = !row.classList.contains('hidden');
+    row.classList.toggle('hidden', showing);
+    btn.classList.toggle('on', !showing);
+    if (showing) {
+      filterText = '';
+      input.value = '';
+      renderSidebar();
+    } else input.focus();
+  });
+  input.addEventListener('input', () => {
+    filterText = input.value.trim().toLowerCase();
+    renderSidebar();
+  });
+  input.addEventListener('keydown', (e) => {
+    e.stopPropagation(); // typing must not trigger app shortcuts
+    if (e.key === 'Escape') btn.click();
+  });
+})();
+
+// Keep the relative times fresh while the window is visible.
+setInterval(() => {
+  if (!document.hidden) renderSidebar();
+}, 60 * 1000);
 
 // Show the ⌘1–9 hints only while ⌘ is held, instead of on every row all the time.
 // The same goes for the window tabs' ⌃1–9 while ⌃ is held.
@@ -133,13 +169,16 @@ function setAutoName(id, auto) {
   deck.setAutoName(id, auto, auto ? null : wsLabel(ws));
 }
 
-// Group by repo (first-seen order), keep worktree order within a repo, and keep
+// Group by repo (first-seen order), pinned sessions first within a repo, and keep
 // S.workspaces in that same order so ⌘1–9, ⌘⇧[ ] and ⌘J follow what's on screen.
 function groupWorkspaces() {
   const groups = new Map();
   for (const ws of S.workspaces) {
     if (!groups.has(ws.repo)) groups.set(ws.repo, []);
     groups.get(ws.repo).push(ws);
+  }
+  for (const [repo, items] of groups) {
+    groups.set(repo, [...items].sort((a, b) => (pinned.has(b.id) ? 1 : 0) - (pinned.has(a.id) ? 1 : 0)));
   }
   const ordered = [...groups.values()].flat();
   if (ordered.some((w, i) => w !== S.workspaces[i])) {
@@ -149,106 +188,21 @@ function groupWorkspaces() {
   return groups;
 }
 
-const STATUS_RANK = { waiting: 0, running: 1, done: 2, exited: 3, starting: 4, idle: 5, dormant: 6 };
-
-// ---------- repo icon picker (material-icon-theme) ----------
-// Older logos may be image data URLs; everything else is an icon name.
-const logoSrc = (logo) => (logo?.startsWith('data:') ? logo : matIconSrc(logo || 'folder'));
-
-async function editRepoLogo(repo) {
-  const names = await deck.listIcons();
-  const current = S.repos[repo]?.logo || 'folder';
-  const finish = async (logo) => {
-    close();
-    if (logo === undefined) return;
-    const value = logo === 'folder' ? null : logo;
-    await deck.setRepoLogo(repo, value);
-    S.repos[repo] = { ...(S.repos[repo] || {}), logo: value || undefined };
-    renderSidebar();
-  };
-  const grid = h('div', { class: 'ip-grid' });
-  const search = h('input', { class: 'ip-search', placeholder: `Search ${names.length} icons…`, spellcheck: 'false' });
-  const render = () => {
-    const q = search.value.trim().toLowerCase().replace(/\s+/g, '-');
-    // Folder icons first: they read best as a repo badge.
-    const hits = names.filter((n) => n.includes(q)).sort((a, b) => (b.startsWith('folder') - a.startsWith('folder')) || a.localeCompare(b));
-    grid.replaceChildren(
-      ...hits.map((n) =>
-        h(
-          'button',
-          { type: 'button', class: `ip-cell${n === current ? ' selected' : ''}`, title: n, onclick: () => finish(n) },
-          h('img', { src: matIconSrc(n), alt: '', loading: 'lazy', draggable: 'false' }),
-        ),
-      ),
-      hits.length ? null : h('div', { class: 'ip-empty' }, 'No icons match'),
-    );
-  };
-  const overlay = h(
-    'div',
-    { class: 'modal', onmousedown: (e) => e.target === overlay && finish(undefined) },
-    h(
-      'div',
-      { class: 'sheet ip-sheet', role: 'dialog', 'aria-label': 'Choose icon' },
-      h('h2', {}, `Icon for ${repoName(repo)}`),
-      search,
-      grid,
-      h(
-        'div',
-        { class: 'ip-actions' },
-        h('button', { type: 'button', onclick: () => finish('folder') }, 'Reset to folder'),
-        h('button', { type: 'button', onclick: () => finish(undefined) }, 'Cancel'),
-      ),
-    ),
-  );
-  function close() {
-    overlay.remove();
-  }
-  search.addEventListener('input', render);
-  overlay.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') finish(undefined);
-    if (e.key === 'Enter') grid.querySelector('.ip-cell')?.click(); // pick the first match
-  });
-  render();
-  document.body.append(overlay);
-  search.focus();
-}
-
 function repoHeader(repo, items) {
   const collapsed = collapsedRepos.has(repo);
-  // Collapsed: surface the most urgent status so nothing hides behind the fold.
-  const top = items.map((w) => statusOf(w.id)).sort((a, b) => STATUS_RANK[a] - STATUS_RANK[b])[0];
-  const unread = items.some((w) => S.runtime[w.id]?.unread);
   return h(
     'div',
     {
-      class: `repo-head${collapsed ? ' collapsed' : ''} st-${top}`,
+      class: `repo-head${collapsed ? ' collapsed' : ''}`,
       title: shortPath(repo),
-      oncontextmenu: (e) => {
-        e.preventDefault();
-        editRepoLogo(repo);
-      },
       onclick: () => {
         collapsed ? collapsedRepos.delete(repo) : collapsedRepos.add(repo);
         saveCollapsed();
         renderSidebar();
       },
     },
-    h('span', { class: 'repo-caret' }, icon('caret-right')),
-    h(
-      'button',
-      {
-        class: 'repo-logo',
-        title: 'Change icon…',
-        onclick: (e) => {
-          e.stopPropagation();
-          editRepoLogo(repo);
-        },
-      },
-      h('img', { src: logoSrc(S.repos[repo]?.logo), alt: '', draggable: 'false' }),
-    ),
+    icon(collapsed ? 'folder' : 'folder-open'),
     h('span', { class: 'repo-name' }, repoName(repo)),
-    collapsed && (top === 'running' || top === 'waiting' || unread) ? h('span', { class: 'repo-pip' }) : null,
-    h('span', { class: 'repo-count' }, String(items.length)),
     h(
       'button',
       {
@@ -277,38 +231,49 @@ function scheduleSidebar() {
 function renderSidebar() {
   sidebarQueued = false;
   const list = $('#ws-list');
-  const groups = groupWorkspaces();
+  const q = filterText;
+  const groups = new Map();
+  for (const [repo, items] of groupWorkspaces()) {
+    const hits = q ? items.filter((ws) => `${wsLabel(ws)} ${repoName(ws.repo)}`.toLowerCase().includes(q)) : items;
+    if (hits.length) groups.set(repo, hits);
+  }
   let i = 0;
-  list.replaceChildren(
-    ...[...groups].map(([repo, items]) => {
-      const start = i;
-      i += items.length;
-      const collapsed = collapsedRepos.has(repo);
-      return h(
-        'li',
-        { class: 'repo' },
-        repoHeader(repo, items),
-        collapsed ? null : h('ul', { class: 'repo-items' }, items.map((ws, j) => wsItem(ws, start + j, list))),
-      );
-    }),
-  );
+  const rows = [...groups].map(([repo, items]) => {
+    const start = i;
+    i += items.length;
+    const collapsed = collapsedRepos.has(repo);
+    return h(
+      'li',
+      { class: 'repo' },
+      repoHeader(repo, items),
+      collapsed ? null : h('ul', { class: 'repo-items' }, items.map((ws, j) => wsItem(ws, start + j, list))),
+    );
+  });
+  if (!rows.length && q) rows.push(h('li', { class: 'sidebar-empty' }, 'No matching sessions'));
+  list.replaceChildren(...rows);
 }
 
 function wsItem(ws, i, list) {
   const st = statusOf(ws.id);
   const r = S.runtime[ws.id] || {};
-  const g = S.git[ws.id] || {};
-  const fullBranch = g.branch || ws.branch || (ws.worktree ? '' : 'repo root');
-  const branch = shortBranch(fullBranch);
-  const label = itemLabel(ws, branch);
-  const activity =
-    st === 'waiting' ? r.message || STATUS_TEXT.waiting : st === 'running' ? r.activity || STATUS_TEXT.running : STATUS_TEXT[st];
+  const label = wsLabel(ws);
+  const dot = dotState(st, r);
+  const isPinned = pinned.has(ws.id);
   const li = h(
     'li',
     {
-      class: `ws-item st-${st}${ws.id === S.activeId ? ' active' : ''}${r.unread ? ' unread' : ''}${st === 'waiting' ? ' waiting' : ''}`,
+      class: `ws-item st-${st}${ws.id === S.activeId ? ' active' : ''}${r.unread ? ' unread' : ''}${isPinned ? ' pinned' : ''}`,
       draggable: 'true',
-      title: [label, ws.title && ws.title !== label ? `First prompt: ${ws.title}` : '', !ws.nameLocked ? 'Named from the agent’s topic · double-click to rename' : '', shortPath(ws.cwd)].filter(Boolean).join('\n'),
+      title: [
+        label,
+        `${agentName(ws)} · ${STATUS_TEXT[st]}`,
+        st === 'running' && r.activity ? r.activity : '',
+        ws.title && ws.title !== label ? `First prompt: ${ws.title}` : '',
+        !ws.nameLocked ? 'Named from the agent’s topic · double-click to rename' : '',
+        shortPath(ws.cwd),
+      ]
+        .filter(Boolean)
+        .join('\n'),
       'data-shortcut': i < 9 ? `⌘${i + 1}` : null,
       onclick: () => select(ws.id),
       ondblclick: (e) => startRename(ws, e.currentTarget),
@@ -335,38 +300,25 @@ function wsItem(ws, i, list) {
         renderSidebar();
       },
     },
-    h(
-      'span',
-      { class: 'ws-bot', title: `${agentName(ws)} · ${STATUS_TEXT[st]}` },
-      // Pulses via CSS while working; the negative delay keeps the phase continuous across sidebar re-renders.
-      h('span', {
-        class: `mi ${agentId(ws) === 'opencode' ? 'mi-opencode' : 'mi-claude'}`,
-        'aria-hidden': 'true',
-        style: `animation-delay: -${Date.now() % 1100}ms`,
-      }),
-    ),
+    h('span', { class: `ws-dot s-${dot}`, 'aria-hidden': 'true' }),
     h('span', { class: 'ws-name' }, label),
     h(
       'span',
       { class: 'ws-right' },
-      r.unread ? h('span', { class: 'badge', title: 'Unread' }) : null,
       i < 9 ? h('span', { class: 'ws-idx' }, `⌘${i + 1}`) : null,
-      g.add || g.del
-        ? h(
-            'button',
-            {
-              class: 'ws-diff',
-              title: ws.id === S.activeId ? 'Review changes (⌘⇧D)' : 'Review changes',
-              onclick: (e) => {
-                e.stopPropagation();
-                select(ws.id);
-                toggleReview(ws.id, true);
-              },
-            },
-            h('span', { class: 'add' }, `+${fmtCount(g.add)}`),
-            h('span', { class: 'del' }, `−${fmtCount(g.del)}`),
-          )
-        : null,
+      h('span', { class: 'ws-time' }, fmtAgo(lastActiveOf(ws))),
+      h(
+        'button',
+        {
+          class: `ws-pin${isPinned ? ' on' : ''}`,
+          title: isPinned ? 'Unpin session' : 'Pin to the top',
+          onclick: (e) => {
+            e.stopPropagation();
+            togglePin(ws.id);
+          },
+        },
+        icon('push-pin'),
+      ),
       h(
         'button',
         {
@@ -380,69 +332,8 @@ function wsItem(ws, i, list) {
         icon('x'),
       ),
     ),
-    h(
-      'span',
-      { class: 'ws-sub' },
-      agentBots(r.agents),
-      h(
-        'span',
-        { class: 'ws-sub-text' },
-        h('span', { class: 'ws-status' }, activity),
-        branch && branch !== label ? [h('span', { class: 'ws-sep' }, ' · '), h('span', { class: 'ws-branch', title: fullBranch }, branch)] : null,
-      ),
-      wsAppIcons(ws),
-    ),
   );
   return li;
-}
-
-// The workspace's open tabs (besides Claude, which the row itself is) as small icons; click one to
-// go straight to that tab. Workspaces not opened since launch show the tabs they'll restore.
-function wsTabKinds(wsId) {
-  const v = views.get(wsId);
-  if (v) return v.tabs.map((t) => ({ kind: t.kind, on: wsId === S.activeId && t.id === v.active }));
-  return (store.json(tabsKey(wsId))?.tabs || []).map((t) => ({ kind: t.kind, on: false }));
-}
-function wsAppIcons(ws) {
-  if (AppSettings.get('sidebarTabs') === false) return null; // Settings → Show open tabs in the sidebar
-  const kinds = new Map(); // kind -> { count, on }, in tab order
-  for (const t of wsTabKinds(ws.id)) {
-    if (t.kind === 'claude' || t.kind === 'newtab' || !kindInfo(t.kind)) continue;
-    const k = kinds.get(t.kind) || { count: 0, on: false };
-    k.count++;
-    k.on ||= t.on;
-    kinds.set(t.kind, k);
-  }
-  if (!kinds.size) return null;
-  return h(
-    'span',
-    { class: 'ws-apps' },
-    [...kinds].map(([kind, k]) => {
-      const info = kindInfo(kind);
-      return h(
-        'button',
-        {
-          class: `ws-app${k.on ? ' on' : ''}`,
-          title: k.count > 1 ? `${info.title} (${k.count})` : info.title,
-          onclick: (e) => {
-            e.stopPropagation();
-            goToTab(ws.id, kind);
-          },
-        },
-        kindIcon(kind), // the same Material icon as the tab
-        k.count > 1 ? h('span', { class: 'ws-app-n' }, String(k.count)) : null,
-      );
-    }),
-  );
-}
-function goToTab(wsId, kind) {
-  select(wsId);
-  const v = views.get(wsId);
-  // Several of that kind (shells): cycle through them on repeated clicks.
-  const all = v?.tabs.filter((t) => t.kind === kind) || [];
-  if (!all.length) return;
-  const cur = all.findIndex((t) => t.id === v.active);
-  activateTab(v, all[(cur + 1) % all.length].id);
 }
 
 function startRename(ws, li) {
@@ -476,8 +367,10 @@ function startRename(ws, li) {
 }
 
 function select(id) {
-  if (!wsById(id)) return;
+  const ws = wsById(id);
+  if (!ws) return;
   S.activeId = id;
+  ws.lastActive = Date.now();
   if (S.runtime[id]) S.runtime[id].unread = false;
   deck.setActive(id);
   renderSidebar();
@@ -501,6 +394,7 @@ async function closeWorkspace(id) {
   }
   for (const key of [...terms.keys()]) if (key.startsWith(`${id}:`)) terms.delete(key);
   store.remove(tabsKey(id));
+  if (pinned.delete(id)) savePinned();
   S.workspaces.splice(idx, 1);
   delete S.runtime[id];
   const next = S.workspaces[Math.min(idx, S.workspaces.length - 1)];

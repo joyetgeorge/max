@@ -19,10 +19,13 @@ You need `claude` and `git` on your login-shell PATH. `gh` is needed for the Cre
 - **Workspace = one agent.** Each workspace runs `claude` in a real PTY (xterm.js + node-pty), plus an optional shell.
   By default each one gets its own git worktree at `~/.max/worktrees/<repo>/<slug>` on a new `deck/<slug>` branch, so agents don't step on each other.
 - **Live status from Claude Code hooks.** Each agent gets a `--settings` file with hooks (SessionStart, UserPromptSubmit, Pre/PostToolUse, Notification, Stop).
-  The hooks POST to a token-protected `127.0.0.1` server in the app. That gives the sidebar these states:
-  - blue pulse: working, with the current tool and file
-  - amber ring: needs permission or input
-  - green: done, ready for review
+  The hooks POST to a token-protected `127.0.0.1` server in the app. The sidebar shows one dot per session:
+  - green, blinking: working (hover the row for the current tool and file)
+  - amber: needs permission or input
+  - mint: a finished turn you haven't looked at yet
+  - grey: idle, everything seen
+  Sessions show just their summary and how long ago they last moved; pin one (↗ on hover) to keep it at the top of its repository.
+  The funnel in the header filters sessions by name.
 - When an agent needs you, you get a macOS notification and the dock badge shows how many agents are waiting.
 - **Resume.** The app stores the session ID, so restarting the app or pressing ↻ runs `claude --resume <id>`.
 - **Window tabs.** Everything in a workspace is a full-window tab that works like a browser tab: Claude, any number of shells,

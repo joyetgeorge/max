@@ -23,7 +23,6 @@ const AppSettings = (() => {
     cursorShape: '', // '' → the theme's cursor
     cursorBlink: null, // null → the theme's blink
     scrollback: 0, // 0 → the theme's scrollback
-    sidebarTabs: true,
     restoreTabs: true,
     reduceMotion: false,
   };
@@ -194,14 +193,6 @@ const AppSettings = (() => {
       ),
       sectionCard(
         'Workspace',
-        row(
-          'Show open tabs in the sidebar',
-          'Each worktree lists the tools it has open, and clicking one jumps to that tab.',
-          toggle(get('sidebarTabs'), (v) => {
-            set('sidebarTabs', v);
-            scheduleSidebar();
-          }),
-        ),
         row(
           'Restore tabs when a worktree opens',
           'Reopen the tabs that were open last time. Turn this off to always start on the agent tab.',

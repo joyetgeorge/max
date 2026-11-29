@@ -52,6 +52,8 @@ document.addEventListener('visibilitychange', () => {
 deck.onStatus((id, r) => {
   const prev = S.runtime[id]?.status;
   S.runtime[id] = r;
+  const ws = wsById(id);
+  if (ws) ws.lastActive = Date.now(); // the sidebar's relative time
   if (id === S.activeId && document.hasFocus()) r.unread = false;
   scheduleSidebar();
   const v = views.get(id);

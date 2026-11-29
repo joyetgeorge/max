@@ -165,6 +165,14 @@ function setStatus(id, patch) {
   // Hooks fire on every tool call; skip the IPC + sidebar re-render when nothing changed.
   if (Object.keys(patch).every((k) => r[k] === patch[k])) return;
   Object.assign(r, patch);
+  // A real state change is the session's last activity (the sidebar shows it as "4m").
+  if (patch.status) {
+    const ws = findWs(id);
+    if (ws) {
+      ws.lastActive = Date.now();
+      save();
+    }
+  }
   send('ws:status', id, r);
   updateBadge();
 }
@@ -300,6 +308,7 @@ function spawnTerm(wsId, kind, cols, rows) {
       command = `${parts.join(' ')}; echo; echo "[claude exited — restart it with ⌘⇧R]"; exec ${USER_SHELL} -l`;
     }
     ws.agent = agent; // the sidebar and tab titles follow the running CLI
+    ws.lastActive = Date.now();
     save();
     send('ws:updated', ws);
   } else if (ws.pendingSetup) {
@@ -445,6 +454,7 @@ function registerIpc() {
       baseBranch: baseBranch || null,
       ...(claudeCommand ? { claudeCommand } : {}),
       createdAt: Date.now(),
+      lastActive: Date.now(),
       ...(prompt ? { pendingPrompt: prompt } : {}),
       ...(useWorktree && setup ? { pendingSetup: setup } : {}),
     };
@@ -456,6 +466,8 @@ function registerIpc() {
 
   handle('ws:setActive', (id) => {
     state.activeId = id;
+    const ws = findWs(id);
+    if (ws) ws.lastActive = Date.now();
     save();
     if (runtime.has(id)) setStatus(id, { unread: false });
   });
