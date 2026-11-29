@@ -28,11 +28,12 @@ npx electron . 2>&1 | grep SMOKE
 
 ## Architecture
 
-**Main process** (`main/`, CommonJS; entry `main/index.js`) owns everything stateful: `state.json` (workspaces, repos), PTYs (`node-pty`, keyed `` `${wsId}:${kind}` `` — `claude`, `shell`, `shell-2`…), git/worktrees, notifications, and a token-protected localhost HTTP server that Claude Code hooks POST to. Each workspace's `claude` is launched with `--settings <hooks/<wsId>.json>` whose hooks `curl` that server; `index.js` turns hook events into the status shown in the sidebar (`setStatus` → `ws:status`). The workspace's Claude command can be overridden per repo (e.g. a launcher script); Max's own args are appended to it.
+**Main process** (`main/`, CommonJS; entry `main/index.js`) owns everything stateful: `state.json` (workspaces, repos), PTYs (`node-pty`, keyed `` `${wsId}:${kind}` `` — `claude`, `shell`, `shell-2`…), git/worktrees, notifications, and a token-protected localhost HTTP server that agent hooks POST to. Each workspace's `claude` is launched with `--settings <hooks/<wsId>.json>` whose hooks `curl` that server; `index.js` turns hook events into the status shown in the sidebar (`setStatus` → `ws:status`). OpenCode posts the same event names through a generated plugin (see `opencode-status.js`). The workspace's Claude command can be overridden per repo (e.g. a launcher script); Max's own args are appended to it.
 
-`index.js` keeps the app lifecycle, window, workspaces, PTYs and the IPC handlers (`registerIpc`; `handleWs` passes the workspace instead of its id). The agent tab runs `claude` or `opencode` — `state.settings.agent` (Settings → General) decides at spawn time; OpenCode gets no hooks, so it has no live status. The rest is one module per concern:
+`index.js` keeps the app lifecycle, window, workspaces, PTYs and the IPC handlers (`registerIpc`; `handleWs` passes the workspace instead of its id). The agent tab runs `claude` or `opencode` — `state.settings.agent` (Settings → General) decides at spawn time. OpenCode runs with `--standalone` so its private server loads the generated status plugin from `OPENCODE_CONFIG_CONTENT` (the shared background service ignores it); its events map onto the Claude hook pipeline. The rest is one module per concern:
 - `state.js` — `createStore()`: loads `state.json`, saves it atomically with rolling backups
-- `hooks.js` — the hook server and the per-workspace settings files (`EVENTS` lists the hook events Max subscribes to)
+- `hooks.js` — the hook server, the per-workspace settings files (`EVENTS` lists the Claude Code events Max subscribes to), and `url(wsId)` for the OpenCode plugin
+- `opencode-status.js` — writes the generated OpenCode plugin that forwards session/tool/permission events to the hook server
 - `git.js` — git for a workspace: branch + diff stat, changed files, file diff, discard, status letters
 - `files.js` — the Files tab: folder listing, ⌘P file list, read, save
 - `search.js` — find in files (ripgrep, `git grep` fallback)

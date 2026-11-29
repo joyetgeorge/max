@@ -62,6 +62,9 @@ module.exports = function createHookServer({ dir, isWorkspace, onEvent }) {
   return {
     start,
     writeSettings,
+    // Base URL for a workspace's OpenCode plugin: it POSTs `<url>/<event>` with the same event
+    // names Claude Code's hooks use, so one status pipeline serves both agents.
+    url: (wsId) => (port ? `http://127.0.0.1:${port}/hook/${token}/${wsId}` : ''),
     removeSettings: (wsId) => fs.rmSync(settingsFile(wsId), { force: true }),
     // Workspace ids that have a settings file; null if the folder can't be read.
     settingsIds() {

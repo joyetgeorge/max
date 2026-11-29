@@ -11,6 +11,7 @@ const pty = require('node-pty');
 const theme = require('./app-theme');
 const createStore = require('./state');
 const createHookServer = require('./hooks');
+const openCodeStatus = require('./opencode-status');
 const createRnNet = require('./rn-net');
 const createCodeNav = require('./code-nav');
 const searchFiles = require('./search');
@@ -196,6 +197,7 @@ function describeTool(p) {
 
 function handleHook(wsId, event, p) {
   const ws = findWs(wsId);
+  if (!ws) return;
   const isActive = state.activeId === wsId && win && win.isFocused();
   switch (event) {
     case 'SessionStart':
@@ -239,6 +241,8 @@ function handleHook(wsId, event, p) {
       break;
     }
     case 'Stop':
+      // OpenCode sends both `session.idle` and `execution.succeeded`; notify once per turn.
+      if (rt(wsId).status === 'done') break;
       setStatus(wsId, { status: 'done', activity: '', unread: !isActive });
       notify(ws, 'Finished — ready for review');
       break;
@@ -271,6 +275,12 @@ function notify(ws, body) {
 // ---------- PTYs ----------
 // Which CLI a worktree's agent tab starts: Claude Code (hooks, resume, permissions) or OpenCode.
 const agentOf = () => (state.settings?.agent === 'opencode' ? 'opencode' : 'claude');
+// OpenCode's status plugin is generated into the app's data folder on first use.
+let openCodePluginDir = null;
+function ensureOpenCodePlugin() {
+  if (!openCodePluginDir) openCodePluginDir = openCodeStatus.ensure(path.join(DATA_DIR, 'opencode-status'));
+  return openCodePluginDir;
+}
 
 function spawnTerm(wsId, kind, cols, rows) {
   const key = `${wsId}:${kind}`;
@@ -285,9 +295,10 @@ function spawnTerm(wsId, kind, cols, rows) {
     delete ws.pendingPrompt;
     if (prompt) save();
     if (agent === 'opencode') {
-      // OpenCode has no Claude Code hooks, so it gets no live status events; it keeps its own
-      // session per worktree folder and takes the first prompt as a flag.
-      const parts = ['opencode'];
+      // OpenCode's status comes from a generated plugin, which only the private server loads
+      // (the shared background service ignores OPENCODE_CONFIG_CONTENT). Plugin arrays merge,
+      // so the user's own opencode.json still applies.
+      const parts = ['opencode', '--standalone'];
       if (ws.opencodeStarted) parts.push('--continue');
       if (prompt) parts.push('--prompt', sh(prompt));
       ws.opencodeStarted = true;
@@ -318,6 +329,15 @@ function spawnTerm(wsId, kind, cols, rows) {
   }
 
   const args = command ? ['-l', '-i', '-c', command] : ['-l'];
+  // The OpenCode plugin posts to this workspace's hook URL. Only the agent tab gets it, so an
+  // `opencode` run by hand in a shell is left alone.
+  const agentEnv =
+    kind === 'claude' && agent === 'opencode'
+      ? {
+          OPENCODE_CONFIG_CONTENT: JSON.stringify({ plugins: [ensureOpenCodePlugin()] }),
+          MAX_OPENCODE_HOOK: hookServer.url(wsId),
+        }
+      : {};
   const p = pty.spawn(USER_SHELL, args, {
     name: 'xterm-256color',
     cols: cols || 100,
@@ -325,6 +345,7 @@ function spawnTerm(wsId, kind, cols, rows) {
     cwd: fs.existsSync(ws.cwd) ? ws.cwd : os.homedir(),
     env: {
       ...process.env,
+      ...agentEnv,
       TERM: 'xterm-256color',
       COLORTERM: 'truecolor',
       TERM_PROGRAM: 'max',
@@ -334,7 +355,7 @@ function spawnTerm(wsId, kind, cols, rows) {
     },
   });
   ptys.set(key, p);
-  // OpenCode has no hooks, so it reports no status of its own: show it as ready once it's up.
+  // OpenCode's first event arrives once its TUI is up; until then the session is ready, not working.
   if (kind === 'claude') setStatus(wsId, { status: agent === 'opencode' ? 'idle' : 'starting', activity: '', message: '', agents: [] });
 
   // Coalesce output into ~8ms frames to keep IPC cheap during heavy redraws.
