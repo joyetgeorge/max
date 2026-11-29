@@ -1,67 +1,78 @@
 # Max
 
-A desktop app for running several Claude Code agents in parallel, switching between them like browser tabs.
-It takes ideas from [cmux](https://cmux.com) (vertical tabs, attention rings) and [Conductor](https://conductor.build) (worktree per agent, diff review).
+**Run several coding agents at once — each in its own checkout, a tab away.**
 
-## Run
+Max is a macOS app for working with AI coding agents in parallel. Every task gets its own workspace: one agent, one branch, one set of tabs. Switch between them like browser tabs and see their progress from the sidebar.
 
-```bash
-npm install   # also rebuilds node-pty for Electron
-npm start
-```
+![The Max window, with repositories and sessions on the left and a file open on the right](docs/screenshots/app.png)
 
-Build an installable app (arm64, ad-hoc signed) with `npm run dist`. It writes `dist/Max-<version>-arm64.dmg`; `npm run dist:dir` builds just `dist/mac-arm64/Max.app`.
+## Why Max
 
-You need `claude` and `git` on your login-shell PATH. `gh` is needed for the Create PR button.
+- **One workspace per task.** Each workspace runs its own agent in a fresh git worktree, so two agents never edit the same files. When a task is done, the work is already isolated on its own branch.
+- **See what is happening at a glance.** One dot per session tells you whether the agent is working, waiting for you, or finished while you were away. No logs to read.
+- **Everything is a tab.** The agent, extra shells, a VS Code–style review of the changes, a file browser with an editor and Markdown preview, plus small tools like JSON, Network, Tasks and Notes.
+- **Your agent, your choice.** Claude Code or OpenCode, picked once in Settings.
+- **Keyboard first.** Every action has a shortcut, and `⌘K` lists them all.
+- **Private by default.** No account, no telemetry, no server of ours. Max talks to your agent and to git, nothing else.
 
-## How it works
+## Install
 
-- **Workspace = one agent.** Each workspace runs `claude` in a real PTY (xterm.js + node-pty), plus an optional shell.
-  By default each one gets its own git worktree at `~/.max/worktrees/<repo>/<slug>` on a new `deck/<slug>` branch, so agents don't step on each other.
-- **Live status from Claude Code hooks.** Each agent gets a `--settings` file with hooks (SessionStart, UserPromptSubmit, Pre/PostToolUse, Notification, Stop).
-  The hooks POST to a token-protected `127.0.0.1` server in the app. The sidebar shows one dot per session:
-  - green, blinking: working (hover the row for the current tool and file)
-  - amber: needs permission or input
-  - mint: a finished turn you haven't looked at yet
-  - grey: idle, everything seen
-  Sessions show just their summary and how long ago they last moved; pin one (↗ on hover) to keep it at the top of its repository.
-  The funnel in the header filters sessions by name.
-- When an agent needs you, you get a macOS notification and the dock badge shows how many agents are waiting.
-- **Resume.** The app stores the session ID, so restarting the app or pressing ↻ runs `claude --resume <id>`.
-- **Window tabs.** Everything in a workspace is a full-window tab that works like a browser tab: Claude, any number of shells,
-  **Review** (diff against the merge-base with your base branch, including untracked files), **Files**, and the apps
-  (JSON Editor, Network, RN Console, Converters, Notes, Tasks). **+** or ⌘T opens a New tab page to pick from. Tabs open next to the current one,
-  close with × / ⌘W / middle-click, can be dragged to reorder, and ⌘⇧T reopens the last one you closed.
-  Closing the Claude tab only hides it, and the agent keeps running. Closing a shell tab ends that shell.
-  Each workspace's tabs are restored after quitting. Restored shells start fresh, because shell processes don't survive a quit.
-- **Setup command.** Runs once in a new worktree's shell and is remembered per repo, e.g. `cp "$DECK_ROOT_PATH/.env" . && npm ci`.
-  Available env vars: `DECK_ROOT_PATH`, `DECK_BASE_BRANCH`, `DECK_WORKSPACE`.
-- **Create PR** types `git push -u origin HEAD && gh pr create --fill --web --base <base>` into the shell, without running it.
-- **Settings (⌘,).** A full-window page — General, Appearance, Terminal, Notifications, Shortcuts, About — in the same shape as
-  macOS preferences. Appearance changes the colour scheme, accent colour, interface scale and motion; Terminal changes font size,
-  cursor and scrollback for every open terminal. Preferences are stored per machine; the defaults still come from `main/app-theme.js`.
-- **Coding agent.** Settings → General picks the CLI a worktree's agent tab runs: **Claude Code** (live status from its hooks,
-  resume, notifications) or **OpenCode** (its own session per worktree, first prompt passed as `--prompt`). It applies the next
-  time an agent starts, so ⌘⇧R restarts the running one with the chosen CLI. OpenCode runs without Max's hook-based status.
+1. Download `Max-0.1.0-arm64.dmg` from [Releases](https://github.com/joyetgeorge/max/releases/latest).
+2. Open the disk image and drag **Max** into your Applications folder.
+3. The first time, right-click Max → **Open**. Max is signed locally, not notarized, so macOS asks once.
 
-- **Network** shows every request of a React Native debug build running in a simulator or on a device:
-  XHR, `fetch` and Apollo, with GraphQL requests named after their operation, plus Headers, Payload and Response views and Copy as cURL.
-  It needs no changes to the app. Max finds the app through Metro (ports 8081, 8082, 8083, 19000), connects as its debugger,
-  and installs a small XHR recorder with `Runtime.evaluate`. Metro allows one debugger per app, so opening React Native DevTools
-  disconnects Max until you press Reconnect. Requests made before Max connects aren't captured.
+**Requirements:** an Apple-silicon Mac, `git`, and [Claude Code](https://claude.com/claude-code) or [OpenCode](https://opencode.ai) installed and signed in.
 
-- **RN Console** shows the same app's `console.*` output and uncaught errors over that connection. Objects expand in place,
-  repeated messages collapse into one row with a count, and you can filter by level or text. The log can be kept or cleared
-  when the app reloads. Any error or warning can be pasted into the workspace's Claude prompt with its stack trace.
+## Getting started
 
-- **Converters** collects small offline tools: encode/decode (Base64, Base64 URL, URL, HTML entities, JSON string, hex),
-  a JWT decoder with expiry, timestamps (s/ms/µs/ns or any date), a regex tester with groups and replace, text diff, hashes,
-  UUIDs, case conversion, number bases and colours (with Swift/Android forms and contrast).
+1. Press **⌘N** (or the folder-plus button next to **Repositories**).
+2. Pick a repository, describe the task, and press **Create worktree**. Max creates the branch and worktree for you and starts the agent.
+3. Work elsewhere while it runs. A green, pulsing dot means it is busy; an amber dot means it needs your input.
+4. When it is done, open the workspace and use the **Review** tab to read the changes, or open a shell to commit and push.
 
-- **Tasks** is a kanban board (To do / In progress / Done). Each task can have a due date and time, a priority, #tags, notes and subtasks.
-  Quick add understands `#tag` and `!` / `!!` / `!!!` for priority. Due badges turn amber within the hour and red when overdue.
-  When a task falls due you get a macOS notification, and clicking it opens the task. Reminders run while Max is running,
-  even with the window hidden. Anything that fell due while Max was quit is notified at the next launch.
+## Repositories and sessions
+
+<img src="docs/screenshots/sidebar.png" width="260" align="right" alt="The sidebar with three repositories and their sessions">
+
+The sidebar is grouped by repository. Under each repository is one line per session: what the agent is working on, how long ago it last did something, and a single status dot.
+
+| Dot | What it means |
+|---|---|
+| Green, pulsing | The agent is working |
+| Amber | The agent needs you — a permission or a question |
+| Mint | Finished, and you have not looked yet |
+| Grey | Idle; you have seen everything |
+| Red | The agent stopped |
+
+Hover a session for **pin** (keeps it at the top of its repository) and **close**. The funnel at the top filters sessions by name.
+
+<br clear="right">
+
+## Tabs
+
+Every tool in a workspace is a tab, and tabs behave like browser tabs: open with **⌘T**, close with **⌘W**, reorder by dragging, and reopen the last one with **⌘⇧T**. The agent keeps running when you close its tab.
+
+<img src="docs/screenshots/tabs.png" alt="Tabs for the agent, Files, JSON Editor, Tasks and a new tab">
+
+## Starting a workspace
+
+The task you type becomes the agent's first prompt, so it can get going without you explaining everything again.
+
+![The new worktree dialog](docs/screenshots/new-worktree.png)
+
+## Settings
+
+Press **⌘,** for settings. Choose which agent to run, change the colour scheme and accent, resize the interface, or tune the terminal. Everything applies immediately.
+
+![Settings, General](docs/screenshots/settings-general.png)
+
+![Settings, Appearance](docs/screenshots/settings-appearance.png)
+
+## Command menu
+
+**⌘K** opens everything Max can do — open a tool, jump to a session, review changes, restart an agent.
+
+![The command menu](docs/screenshots/command-menu.png)
 
 ## Shortcuts
 
@@ -69,34 +80,37 @@ You need `claude` and `git` on your login-shell PATH. `gh` is needed for the Cre
 |---|---|
 | ⌘N | New workspace |
 | ⌘K | Command menu |
+| ⌘, | Settings |
 | ⌘1–9 | Switch workspace |
 | ⌘⇧[ / ⌘⇧] | Previous / next workspace |
-| ⌘J | Jump to next workspace needing attention |
-| ⌘T / ⌘⇧A | New tab |
-| ⌘W | Close tab (in Files, open editors close first) |
+| ⌘J | Jump to the workspace that needs you |
+| ⌘B | Show or hide the sidebar |
+| ⌘T | New tab |
+| ⌘W | Close tab |
 | ⌘⇧T | Reopen closed tab |
 | ⌃Tab / ⌃⇧Tab | Next / previous tab |
-| ⌃1–8 / ⌃9 | Go to tab 1–8 / the last tab |
-| ⌘⇧D | Review tab (VS Code–style diff, list/tree) |
-| ⌘⇧E | Files tab: browse the worktree, with rendered Markdown (Preview / Source) |
-| ⌘P | Go to file: fuzzy-find by name (`name:42` jumps to line 42) |
-| ⌘⇧F | Search in files (ripgrep): match case, whole word, regex, files to include/exclude |
-| ⌘← / ⌘→ | Start / end of line in the terminal (⌘⌫ deletes to line start) |
-| ⌥← / ⌥→ | Previous / next word in the terminal |
-| ⌘\` | Shell tab (on a shell already: a new one) |
-| ⌘⇧R | Restart Claude (resume) |
-| ⌘, | Settings |
-| ⇧↵ | Newline in Claude's prompt |
+| ⌘P | Go to file |
+| ⌘⇧F | Search in files |
+| ⌘⇧E | Files tab |
+| ⌘⇧D | Review changes |
+| ⌘\` | Shell tab |
+| ⌘⇧R | Restart the agent |
+| ⇧↵ | New line in the agent's prompt |
 
-Double-click a workspace to rename it. Drag workspaces to reorder them.
+Double-click a session to rename it. Drag sessions to reorder them inside a repository.
 
-## Notes
+## Good to know
 
-- Claude asks you to trust each new worktree folder once.
-- State is stored in `~/Library/Application Support/max/state.json`.
-- Agents start lazily the first time you open their workspace.
-- The window has no close/minimize/zoom buttons. Use ⌘Q to quit, ⌘M to minimize and ⌃⌘F for full screen. Drag the window by the sidebar header or the toolbar.
-- **Theme is defined in `main/app-theme.js`**: font, size, line height, two colour schemes, the 16 ANSI colours (also used for syntax, status and diff colours), selection, cursor, window opacity and blur, terminal padding, scrollback and the accent colour. Edit it and restart to restyle Max. Colour scheme, accent, interface scale, terminal font/cursor and a few workspace behaviours can be changed live in Settings (⌘,); those live in the renderer's local storage and override the theme defaults.
-  - **Max Green** (the default) uses the original teal surfaces and mint accent; **Neutral black** is the quieter grey scheme. Both keep the terminal colourful.
-  - Changing the opacity between 1 and below 1 needs an app restart, and FiraCode ligatures are not rendered.
-- File and folder icons come from the Material Icon Theme (`material-icon-theme` npm package), matched the way VS Code matches them.
+- **Closing a tab does not stop the agent.** It keeps working in the background; only quitting Max stops it.
+- Worktrees are created under `~/.max/worktrees`, one per workspace, on a `deck/…` branch.
+- Your sessions, tabs and settings live in `~/Library/Application Support/max`. Delete that folder to start over.
+- Run one copy of Max at a time — the installed app and a copy run from source share the same data.
+- The app is built for macOS on Apple silicon and is not notarized.
+
+## Run from source
+
+```bash
+npm install   # also rebuilds the terminal engine for Electron
+npm start     # run Max from source
+npm run dist  # build dist/Max-<version>-arm64.dmg
+```
