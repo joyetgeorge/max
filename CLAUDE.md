@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Pino (repo name `max`) is a macOS Electron app for running several Claude Code agents side by side. Each **workspace** is one `claude` process in a real PTY, usually in its own git worktree, with browser-style **tabs** (Claude, shells, Review, Files, apps). See README.md for user-facing features and shortcuts.
+Pino (repo name `pino`) is a macOS Electron app for running several Claude Code agents side by side. Each **workspace** is one `claude` process in a real PTY, usually in its own git worktree, with browser-style **tabs** (Claude, shells, Review, Files, apps). See README.md for user-facing features and shortcuts.
 
 ## Commands
 
@@ -19,7 +19,7 @@ node --check <file>  # there is no linter/bundler/test runner; syntax-check edit
 **Smoke test** (the only automated check): `main/index.js` has a headless-ish mode driven by env vars. Use a throwaway data folder so real workspaces are never touched:
 
 ```bash
-DECK_USER_DATA=/tmp/max-test DECK_SMOKE_SHOT=/tmp/max-test/shot.png DECK_SMOKE_DELAY=8000 \
+DECK_USER_DATA=/tmp/pino-test DECK_SMOKE_SHOT=/tmp/pino-test/shot.png DECK_SMOKE_DELAY=8000 \
 DECK_SMOKE_EVAL="console.log('[SMOKE]', S.workspaces.length)" ELECTRON_ENABLE_LOGGING=1 \
 npx electron . 2>&1 | grep SMOKE
 ```
@@ -62,7 +62,7 @@ Per-workspace view = `views.get(wsId)` with `v.tabs`; tab layouts persist in `lo
 ## Things that bite
 
 - **⌘R reloads only the renderer.** Changes to anything in `main/` need a full restart of the app.
-- **One copy per data folder.** The installed Pino and `npm start` share `~/Library/Application Support/max` (via `app.setPath('userData')`). A second launch quits immediately and hands over through `requestSingleInstanceLock`; the running copy asks whether to switch. Two copies writing at once is what used to corrupt `state.json` — it is now written atomically with rolling backups in `state-backups/`, and an unreadable file falls back to the newest backup. Keep the store in `main/state.js` the only writer.
+- **One copy per data folder.** The installed Pino and `npm start` share `~/Library/Application Support/pino` (via `app.setPath('userData')`). A second launch quits immediately and hands over through `requestSingleInstanceLock`; the running copy asks whether to switch. Two copies writing at once is what used to corrupt `state.json` — it is now written atomically with rolling backups in `state-backups/`, and an unreadable file falls back to the newest backup. Keep the store in `main/state.js` the only writer.
 - **CSP** in `index.html` is strict (`script-src 'self'`, no `unsafe-eval`): runtime code generation (e.g. JavaScript query languages) is blocked; fonts/images need `data:` allowances.
-- Worktrees live in `~/.max/worktrees/<repo>/<slug>` on `deck/<slug>` branches; the slug ends with the workspace id's first 4 characters (used to re-adopt orphaned worktrees on startup).
+- Worktrees live in `~/.pino/worktrees/<repo>/<slug>` on `deck/<slug>` branches; the slug ends with the workspace id's first 4 characters (used to re-adopt orphaned worktrees on startup).
 - Packaged builds are ad-hoc signed and not notarized, arm64 only.

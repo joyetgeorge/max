@@ -15,7 +15,7 @@ npm run dist:dir     # → dist/mac-arm64/Pino.app only (faster)
 **Smoke test — the only automated check.** `main/index.js` has an env-driven mode; always use a throwaway data dir so real workspaces are never touched:
 
 ```bash
-DECK_USER_DATA=/tmp/max-test DECK_SMOKE_SHOT=/tmp/max-test/shot.png DECK_SMOKE_DELAY=8000 \
+DECK_USER_DATA=/tmp/pino-test DECK_SMOKE_SHOT=/tmp/pino-test/shot.png DECK_SMOKE_DELAY=8000 \
 DECK_SMOKE_EVAL="console.log('[SMOKE]', S.workspaces.length)" ELECTRON_ENABLE_LOGGING=1 \
 npx electron . 2>&1 | grep SMOKE
 ```
@@ -37,9 +37,9 @@ npx electron . 2>&1 | grep SMOKE
 ## Gotchas
 
 - **⌘R reloads the renderer only.** Anything in `main/` needs a full app restart.
-- The installed Pino and `npm start` share `~/Library/Application Support/max/state.json`; a second copy hands over via `requestSingleInstanceLock`. Never let two copies write state.
+- The installed Pino and `npm start` share `~/Library/Application Support/pino/state.json`; a second copy hands over via `requestSingleInstanceLock`. Never let two copies write state.
 - **Strict CSP** in `index.html` (`script-src 'self'`, no `unsafe-eval`): no runtime code generation. Monaco is loaded lazily through its AMD loader from `node_modules/monaco-editor/min/vs`. Paths in `index.html` are relative to `index.html`; those in stylesheets to the stylesheet.
-- Worktrees live at `~/.max/worktrees/<repo>/<slug>` on `deck/<slug>` branches; the slug is suffixed with the workspace id's first 4 chars, which is how orphaned worktrees are re-adopted on startup.
+- Worktrees live at `~/.pino/worktrees/<repo>/<slug>` on `deck/<slug>` branches; the slug is suffixed with the workspace id's first 4 chars, which is how orphaned worktrees are re-adopted on startup.
 - Theme single source of truth is `main/app-theme.js` (fonts, two colour schemes, ANSI palette, opacity, blur) → `renderer/lib/theme.js` → CSS variables. Never hard-code colours; runtime overrides from Settings (⌘,) live in `deck.settings` and win over the theme.
 - Git diff scopes: `uncommitted` diffs against `HEAD`; any other scope diffs against the merge-base with the workspace's base branch.
 - Agent status comes from Claude Code hooks (`EVENTS` in `main/hooks.js`): per-workspace settings files in `<userData>/hooks/<wsId>.json` are passed to `claude` via `--settings`; they POST to the app's HTTP server. A repo can override the command (`claudeCommand`), with Pino's own args appended.

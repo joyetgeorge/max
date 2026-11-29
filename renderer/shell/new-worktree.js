@@ -16,7 +16,7 @@ const f = {
   error: $('#f-error'),
   submit: $('#f-submit'),
 };
-const WORKTREE_SUB = 'A new <code>deck/…</code> branch in <code>~/.max/worktrees</code>, so agents never share a checkout.';
+const WORKTREE_SUB = 'A new <code>deck/…</code> branch in <code>~/.pino/worktrees</code>, so agents never share a checkout.';
 const SHARED_SUB = 'Runs in the repository’s own checkout, on that branch. Only one agent at a time.';
 
 function recentRepos() {

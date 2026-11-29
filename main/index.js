@@ -21,11 +21,20 @@ const icons = require('./icons');
 const { escapeRe, sh, slugify, insideCwd, kill } = require('./util');
 
 app.setName('Pino');
-// State (workspaces, localStorage) predates the rename to Pino: keep it in the
-// original "max" folder so existing workspaces carry over.
+// State used to live in the "max" folder. Move it once so the rename keeps existing workspaces.
 // DECK_USER_DATA isolates state (used by the smoke test).
-app.setPath('userData', process.env.DECK_USER_DATA || path.join(app.getPath('appData'), 'max'));
-const DATA_DIR = app.getPath('userData');
+const LEGACY_DATA_DIR = path.join(app.getPath('appData'), 'max');
+let DATA_DIR = process.env.DECK_USER_DATA || path.join(app.getPath('appData'), 'pino');
+if (!process.env.DECK_USER_DATA && !fs.existsSync(DATA_DIR) && fs.existsSync(LEGACY_DATA_DIR)) {
+  try {
+    fs.renameSync(LEGACY_DATA_DIR, DATA_DIR);
+  } catch (e) {
+    // Keep working on the old folder rather than starting empty if the move fails.
+    console.error(`Could not move ${LEGACY_DATA_DIR} to ${DATA_DIR}: ${e.message}`);
+    DATA_DIR = LEGACY_DATA_DIR;
+  }
+}
+app.setPath('userData', DATA_DIR);
 
 // One Pino per data folder. Two copies on the same folder (e.g. the installed app and `npm start`)
 // silently lose data: the second can't lock Chromium's storage, so everything it saves (notes,
@@ -75,7 +84,8 @@ const ICON_DIR = path.join(ROOT, 'renderer', 'assets', 'app-icons');
 const ICON_IDS = ['forest', 'ink', 'sage', 'mono'];
 const iconPath = (id) => path.join(ICON_DIR, `${ICON_IDS.includes(id) ? id : ICON_IDS[0]}.png`);
 let APP_ICON = iconPath(); // replaced with the saved choice once state is loaded
-const WORKTREE_ROOT = path.join(os.homedir(), '.max', 'worktrees');
+const WORKTREE_ROOT = path.join(os.homedir(), '.pino', 'worktrees');
+const LEGACY_WORKTREE_ROOT = path.join(os.homedir(), '.max', 'worktrees');
 const USER_SHELL = process.env.SHELL || '/bin/zsh';
 
 let win = null;
@@ -104,6 +114,46 @@ const hasSessions = (dir) => {
     return false;
   }
 };
+
+// Worktrees used to live under ~/.max. Move them once, point the saved workspaces at the new
+// paths, and repair each worktree's git admin files (they store absolute paths).
+async function migrateWorktrees() {
+  if (!fs.existsSync(LEGACY_WORKTREE_ROOT)) return;
+  try {
+    fs.mkdirSync(path.dirname(WORKTREE_ROOT), { recursive: true });
+    if (!fs.existsSync(WORKTREE_ROOT)) {
+      fs.renameSync(LEGACY_WORKTREE_ROOT, WORKTREE_ROOT);
+    } else {
+      // Both roots exist (e.g. a dev copy created new worktrees first): merge the old one in.
+      for (const d of fs.readdirSync(LEGACY_WORKTREE_ROOT, { withFileTypes: true })) {
+        if (!d.isDirectory()) continue;
+        const to = path.join(WORKTREE_ROOT, d.name);
+        if (!fs.existsSync(to)) fs.renameSync(path.join(LEGACY_WORKTREE_ROOT, d.name), to);
+      }
+      fs.rmSync(LEGACY_WORKTREE_ROOT, { recursive: true, force: true });
+    }
+  } catch (e) {
+    console.error(`Could not move worktrees out of ${LEGACY_WORKTREE_ROOT}:`, e.message);
+    return;
+  }
+  let moved = 0;
+  for (const ws of state.workspaces) {
+    if (!ws.cwd?.startsWith(LEGACY_WORKTREE_ROOT + path.sep)) continue;
+    const next = path.join(WORKTREE_ROOT, path.relative(LEGACY_WORKTREE_ROOT, ws.cwd));
+    if (!fs.existsSync(next)) continue;
+    ws.cwd = next;
+    moved++;
+    await Git.run(ws.repo, ['worktree', 'repair', next]).catch(() => {});
+  }
+  if (moved) save();
+  // Drop ~/.max if the worktrees were the only thing in it.
+  try {
+    const legacyHome = path.dirname(LEGACY_WORKTREE_ROOT);
+    if (!fs.readdirSync(legacyHome).length) fs.rmdirSync(legacyHome);
+  } catch {
+    /* still in use, leave it alone */
+  }
+}
 
 // Self-repair: a worktree under WORKTREE_ROOT with no workspace, whose hook file is still there
 // (they're deleted when you close a workspace, even with "keep worktree"), lost its workspace
@@ -847,6 +897,7 @@ function createWindow() {
 let closeConfirmed = false;
 app.whenReady().then(async () => {
   if (!gotInstanceLock) return; // quitting: the running copy took over
+  await migrateWorktrees();
   await adoptOrphanWorktrees().catch((e) => console.error('Worktree recovery failed:', e.message));
   if (app.dock) app.dock.setIcon(APP_ICON);
   await Promise.all([hookServer.start(), loadShellPath()]);

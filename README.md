@@ -17,7 +17,7 @@ Each task gets its own workspace with its own git worktree, its own agent and it
 
 ## Install
 
-1. Download `Pino-<version>-arm64.dmg` from [Releases](https://github.com/joyetgeorge/max/releases/latest).
+1. Download `Pino-<version>-arm64.dmg` from [Releases](https://github.com/joyetgeorge/pino/releases/latest).
 2. Open the disk image and drag **Pino** into your Applications folder.
 3. The first time you open Pino, right-click it and choose **Open**. The app is signed locally rather than notarized, so macOS asks once.
 
@@ -106,8 +106,8 @@ Double-click a session to rename it, or drag it to reorder it inside its reposit
 ## Good to know
 
 - Closing a tab does not stop the agent. It keeps working in the background, and quitting Pino stops it.
-- Worktrees are created under `~/.max/worktrees`, one per workspace, on a `deck/...` branch.
-- Sessions, tabs and settings live in `~/Library/Application Support/max`. Both folders keep their old names so work from before the rename carries over. Delete the support folder to start over.
+- Worktrees are created under `~/.pino/worktrees`, one per workspace, on a `deck/...` branch.
+- Sessions, tabs and settings live in `~/Library/Application Support/pino`. Upgrading from Max moves the old `max` folders over on first launch. Delete the support folder to start over.
 - Run one copy of Pino at a time. The installed app and a copy run from source share the same data.
 - Pino is built for macOS on Apple silicon and is not notarized.
 
