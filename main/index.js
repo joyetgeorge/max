@@ -852,7 +852,7 @@ function isDark(hexColor) {
 function createWindow() {
   win = new BrowserWindow({
     width: Number(process.env.DECK_SMOKE_W || 1500),
-    height: 950,
+    height: Number(process.env.DECK_SMOKE_H || 950),
     minWidth: 900,
     minHeight: 500,
     titleBarStyle: 'hiddenInset',

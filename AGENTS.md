@@ -21,7 +21,7 @@ npx electron . 2>&1 | grep SMOKE
 ```
 
 - `DECK_USER_DATA` sets `app.setPath('userData')`; the single-instance lock is per data dir, so it runs alongside the real app.
-- `DECK_SMOKE_EVAL` runs in the renderer at t=3 s (`S`, `views`, `terms`, `openTab`/`activateTab` are reachable). At `DECK_SMOKE_DELAY` ms (default 12000) it writes the PNG **and** `<shot>.json` (main-process runtime map), then quits. `DECK_SMOKE_W` sets window width.
+- `DECK_SMOKE_EVAL` runs in the renderer at t=3 s (`S`, `views`, `terms`, `openTab`/`activateTab` are reachable). At `DECK_SMOKE_DELAY` ms (default 12000) it writes the PNG **and** `<shot>.json` (main-process runtime map), then quits. `DECK_SMOKE_W`/`DECK_SMOKE_H` set the window size.
 - Seed `$DECK_USER_DATA/state.json` with a workspace; set `"claudeCommand": "true ||"` so a real `claude` isn't launched. Read the PNG to verify UI changes.
 - A dirty Files-tab editor blocks quit with a modal "unsaved files" dialog (see `before-quit`), which can hang the smoke run.
 
