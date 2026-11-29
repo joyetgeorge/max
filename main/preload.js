@@ -1,4 +1,5 @@
-const { contextBridge, ipcRenderer, webUtils } = require('electron');
+const { contextBridge, ipcRenderer, webUtils, webFrame } = require('electron');
+const appInfo = require('../package.json');
 
 const on = (channel) => (cb) => {
   const listener = (_e, ...args) => cb(...args);
@@ -8,6 +9,11 @@ const on = (channel) => (cb) => {
 
 contextBridge.exposeInMainWorld('deck', {
   getState: () => ipcRenderer.invoke('state:get'),
+  // Settings (⌘,) uses these: interface scale and build information.
+  setZoom: (factor) => webFrame.setZoomFactor(Number(factor) || 1),
+  setSetting: (key, value) => ipcRenderer.invoke('settings:set', key, value),
+  version: appInfo.version,
+  versions: { electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node },
   setActive: (id) => ipcRenderer.invoke('ws:setActive', id),
   pickRepo: () => ipcRenderer.invoke('repo:pick'),
   inspectRepo: (dir) => ipcRenderer.invoke('repo:inspect', dir),
@@ -31,17 +37,6 @@ contextBridge.exposeInMainWorld('deck', {
   onRnNetEvent: on('rnnet:event'),
   onRnNetStatus: on('rnnet:status'),
   onRnConsole: on('rnnet:console'),
-  activityList: () => ipcRenderer.invoke('activity:list'),
-  activityClear: () => ipcRenderer.invoke('activity:clear'),
-  onActivity: on('activity:event'),
-  devList: () => ipcRenderer.invoke('dev:list'),
-  devCapture: (id) => ipcRenderer.invoke('dev:capture', id),
-  devSaveTemp: (id) => ipcRenderer.invoke('dev:saveTemp', id),
-  devCopy: (id) => ipcRenderer.invoke('dev:copy', id),
-  devSave: (id) => ipcRenderer.invoke('dev:save', id),
-  devOpenUrl: (id, url) => ipcRenderer.invoke('dev:openUrl', id, url),
-  devInput: (id, ev) => ipcRenderer.invoke('dev:input', id, ev),
-  devOpenSimulator: () => ipcRenderer.invoke('dev:openSimulator'),
   resize: (key, cols, rows) => ipcRenderer.send('term:resize', key, cols, rows),
   gitInfo: (id) => ipcRenderer.invoke('git:info', id),
   gitChanges: (id, scope) => ipcRenderer.invoke('git:changes', id, scope),
@@ -58,6 +53,7 @@ contextBridge.exposeInMainWorld('deck', {
   writeFile: (id, rel, text, expectMtime) => ipcRenderer.invoke('fs:write', id, rel, text, expectMtime),
   setDirty: (id, n) => ipcRenderer.send('editor:dirty', id, n),
   onMenuClose: on('menu:close'),
+  onMenuSettings: on('menu:settings'),
   openFile: (id, rel, line) => ipcRenderer.invoke('open:file', id, rel, line),
   getIcons: () => ipcRenderer.invoke('icons:manifest'),
   // Electron removed File.path; this is the supported way to get a dropped file's path.

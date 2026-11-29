@@ -108,7 +108,7 @@ const wsLabel = (ws) => itemLabel(ws, shortBranch(S.git[ws.id]?.branch || ws.bra
 function cleanTitle(raw) {
   let t = String(raw || '').replace(/[\u0000-\u001f\u007f]/g, '').trim();
   t = t.replace(/^[^\p{L}\p{N}]+/u, '').trim(); // status glyphs, spinners, emoji
-  if (t.length < 3 || /^claude( code)?$/i.test(t)) return '';
+  if (t.length < 3 || /^(claude( code)?|opencode)$/i.test(t)) return '';
   if (/^[~/]/.test(t) || /^[\w.-]+@[\w.-]+:/.test(t)) return ''; // a shell's "user@host: ~/dir" title
   return t.length > 60 ? `${t.slice(0, 59).trimEnd()}…` : t;
 }
@@ -308,7 +308,7 @@ function wsItem(ws, i, list) {
     {
       class: `ws-item st-${st}${ws.id === S.activeId ? ' active' : ''}${r.unread ? ' unread' : ''}${st === 'waiting' ? ' waiting' : ''}`,
       draggable: 'true',
-      title: [label, ws.title && ws.title !== label ? `First prompt: ${ws.title}` : '', !ws.nameLocked ? 'Named from Claude’s topic · double-click to rename' : '', shortPath(ws.cwd)].filter(Boolean).join('\n'),
+      title: [label, ws.title && ws.title !== label ? `First prompt: ${ws.title}` : '', !ws.nameLocked ? 'Named from the agent’s topic · double-click to rename' : '', shortPath(ws.cwd)].filter(Boolean).join('\n'),
       'data-shortcut': i < 9 ? `⌘${i + 1}` : null,
       onclick: () => select(ws.id),
       ondblclick: (e) => startRename(ws, e.currentTarget),
@@ -337,9 +337,13 @@ function wsItem(ws, i, list) {
     },
     h(
       'span',
-      { class: 'ws-bot', title: `Main agent · ${STATUS_TEXT[st]}` },
+      { class: 'ws-bot', title: `${agentName(ws)} · ${STATUS_TEXT[st]}` },
       // Pulses via CSS while working; the negative delay keeps the phase continuous across sidebar re-renders.
-      h('span', { class: 'mi mi-claude', 'aria-hidden': 'true', style: `animation-delay: -${Date.now() % 1100}ms` }),
+      h('span', {
+        class: `mi ${agentId(ws) === 'opencode' ? 'mi-opencode' : 'mi-claude'}`,
+        'aria-hidden': 'true',
+        style: `animation-delay: -${Date.now() % 1100}ms`,
+      }),
     ),
     h('span', { class: 'ws-name' }, label),
     h(
@@ -400,6 +404,7 @@ function wsTabKinds(wsId) {
   return (store.json(tabsKey(wsId))?.tabs || []).map((t) => ({ kind: t.kind, on: false }));
 }
 function wsAppIcons(ws) {
+  if (AppSettings.get('sidebarTabs') === false) return null; // Settings → Show open tabs in the sidebar
   const kinds = new Map(); // kind -> { count, on }, in tab order
   for (const t of wsTabKinds(ws.id)) {
     if (t.kind === 'claude' || t.kind === 'newtab' || !kindInfo(t.kind)) continue;

@@ -1,4 +1,4 @@
-/* The apps (JSON Editor, Network, Notes, Tasks, Agent Activity, RN Console, Device Mirror, Converters): what they share, then one section each. */
+/* The apps (JSON Editor, Network, Notes, Tasks, RN Console, Converters): what they share, then one section each. */
 
 /* An app in its tab */
 .app { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 6px 12px 0; }
@@ -320,62 +320,6 @@
 .ac-select:focus { border-color: var(--accent); }
 .ac-select option { background: var(--bg-solid-2); }
 
-/* ---------- Agent Activity ---------- */
-.app-activity { padding: 6px 12px 0; }
-.ac-now { display: flex; gap: 8px; padding: 2px 8px 10px; overflow-x: auto; flex: none; }
-.ac-card {
-  --ws: var(--accent);
-  display: flex; flex-direction: column; gap: 3px; flex: 0 0 auto; width: 230px; padding: 8px 10px; text-align: left;
-  border-radius: 9px; border: 1px solid var(--border-soft); background: var(--bg-hover); color: var(--text);
-  border-left: 3px solid var(--ws);
-}
-.ac-card:hover { background: var(--bg-3); }
-.ac-card-top { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.ac-card-name { flex: 1; min-width: 0; font-size: 12px; font-weight: 600; color: var(--text-strong); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ac-card-status { font-size: 10.5px; color: var(--faint); text-transform: uppercase; letter-spacing: 0.04em; flex: none; }
-.ac-card.st-running .ac-card-status { color: var(--running); }
-.ac-card.st-waiting .ac-card-status { color: var(--waiting); }
-.ac-card.st-done .ac-card-status { color: var(--done); }
-.ac-card-act { font: 11.5px var(--mono); color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.ac-card-agents { font-size: 11px; color: var(--bot-1); }
-.ac-ws-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--ws); flex: none; }
-
-.ac-timeline { flex: 1; min-height: 0; display: flex; flex-direction: column; position: relative; border: 1px solid var(--border-soft); border-radius: 8px; overflow: hidden; margin-bottom: 10px; }
-.ac-list { flex: 1; min-height: 0; overflow-y: auto; }
-.ac-row {
-  --ws: var(--accent);
-  display: grid; grid-template-columns: 64px minmax(80px, 150px) 20px minmax(0, 1fr) auto 76px; align-items: center; column-gap: 8px;
-  min-height: 28px; padding: 3px 10px; border-bottom: 1px solid var(--border); font-size: 12px; cursor: default;
-}
-.ac-row:hover { background: var(--bg-hover); }
-.ac-row.open { background: color-mix(in srgb, var(--accent) 12%, transparent); }
-.ac-time { font: 11px var(--mono); color: var(--faint); }
-.ac-ws { display: flex; align-items: center; gap: 6px; min-width: 0; }
-.ac-ws-name { color: var(--dim); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11.5px; }
-.ac-icon { display: grid; place-items: center; color: var(--dim); font-size: 14px; }
-.ac-main { display: flex; align-items: baseline; gap: 8px; min-width: 0; white-space: nowrap; overflow: hidden; }
-.ac-main b { font-weight: 600; color: var(--text-strong); flex: none; }
-.ac-detail { font-family: var(--mono); font-size: 11.5px; color: var(--dim); overflow: hidden; text-overflow: ellipsis; }
-.ac-agent { font-size: 11px; color: var(--bot-1); white-space: nowrap; display: inline-flex; align-items: center; gap: 3px; }
-.ac-dur { font: 11px var(--mono); color: var(--faint); text-align: right; display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; }
-.ac-dur.running { color: var(--running); }
-.ac-dur.running .ph { animation: ac-spin 0.9s linear infinite; }
-.ac-dur.err { color: var(--del); }
-@keyframes ac-spin { to { transform: rotate(360deg); } }
-.ac-row.ev-prompt { background: color-mix(in srgb, var(--accent) 6%, transparent); }
-.ac-row.ev-prompt .ac-icon, .ac-row.ev-prompt .ac-main b { color: var(--accent); }
-.ac-row.ev-wait .ac-icon, .ac-row.ev-wait .ac-main b { color: var(--waiting); }
-.ac-row.ev-done .ac-icon, .ac-row.ev-done .ac-main b { color: var(--done); }
-.ac-row.ev-agent .ac-icon { color: var(--bot-1); }
-.ac-row.ev-session .ac-main b, .ac-row.ev-session .ac-icon { color: var(--faint); font-weight: 500; }
-.ac-row.failed .ac-icon, .ac-row.failed .ac-main b { color: var(--del); }
-.ac-item { border-bottom: 1px solid var(--border); }
-.ac-item > .ac-row { border-bottom: 0; }
-.ac-detail-box { padding: 6px 14px 12px 92px; user-select: text; }
-.ac-meta { font-size: 11px; color: var(--faint); margin-bottom: 8px; }
-.ac-sec .nw-code { max-height: 300px; overflow: auto; }
-.ac-actions { display: flex; gap: 4px; margin-left: -8px; }
-
 /* ---------- RN Console ---------- */
 .app-rnconsole { padding: 6px 12px 0; }
 .app-rnconsole .nw-status-text { flex: 0 1 auto; min-width: 90px; }
@@ -423,27 +367,6 @@
 .rc-colon { color: var(--faint); }
 .rc-error { display: inline-block; }
 .rc-stack { margin: 2px 0 2px; color: var(--dim); font: inherit; font-size: 11.5px; white-space: pre-wrap; }
-
-/* ---------- Device Mirror ---------- */
-.app-mirror { padding: 6px 12px 0; }
-.dm-url { flex: 0 1 280px; }
-.dm-stage { flex: 1; min-height: 0; position: relative; display: flex; align-items: center; justify-content: center; padding: 8px; overflow: hidden; }
-.dm-screen {
-  max-width: 100%; max-height: 100%; width: auto; height: auto; min-height: 0; object-fit: contain; border-radius: 22px; user-select: none;
-  box-shadow: 0 0 0 1px var(--border-soft), 0 12px 40px rgba(0, 0, 0, 0.35);
-}
-.dm-stage.android .dm-screen { cursor: pointer; border-radius: 14px; }
-.dm-empty { display: flex; flex-direction: column; align-items: center; gap: 8px; color: var(--faint); font-size: 13px; text-align: center; max-width: 360px; }
-.dm-empty > .ph { font-size: 40px; }
-.dm-empty > .ph-circle-notch { animation: ac-spin 0.9s linear infinite; }
-.dm-empty-sub { font-size: 12px; }
-.dm-ripple {
-  position: absolute; width: 36px; height: 36px; margin: -18px 0 0 -18px; border-radius: 50%; pointer-events: none;
-  background: color-mix(in srgb, var(--accent) 45%, transparent); animation: dm-ripple 0.45s ease-out forwards;
-}
-@keyframes dm-ripple { from { transform: scale(0.4); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
-.dm-android { display: flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 8px; flex: none; }
-.dm-type { flex: 0 1 340px; }
 
 /* ---------- Converters ---------- */
 .app-converters { padding: 10px 12px 0; }

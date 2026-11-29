@@ -30,7 +30,7 @@ npx electron . 2>&1 | grep SMOKE
 
 **Main process** (`main/`, CommonJS; entry `main/index.js`) owns everything stateful: `state.json` (workspaces, repos), PTYs (`node-pty`, keyed `` `${wsId}:${kind}` `` — `claude`, `shell`, `shell-2`…), git/worktrees, notifications, and a token-protected localhost HTTP server that Claude Code hooks POST to. Each workspace's `claude` is launched with `--settings <hooks/<wsId>.json>` whose hooks `curl` that server; `index.js` turns hook events into the status shown in the sidebar (`setStatus` → `ws:status`). The workspace's Claude command can be overridden per repo (e.g. a launcher script); Max's own args are appended to it.
 
-`index.js` keeps the app lifecycle, window, workspaces, PTYs and the IPC handlers (`registerIpc`; `handleWs` passes the workspace instead of its id). The rest is one module per concern:
+`index.js` keeps the app lifecycle, window, workspaces, PTYs and the IPC handlers (`registerIpc`; `handleWs` passes the workspace instead of its id). The agent tab runs `claude` or `opencode` — `state.settings.agent` (Settings → General) decides at spawn time; OpenCode gets no hooks, so it has no live status. The rest is one module per concern:
 - `state.js` — `createStore()`: loads `state.json`, saves it atomically with rolling backups
 - `hooks.js` — the hook server and the per-workspace settings files (`EVENTS` lists the hook events Max subscribes to)
 - `git.js` — git for a workspace: branch + diff stat, changed files, file diff, discard, status letters
@@ -38,8 +38,6 @@ npx electron . 2>&1 | grep SMOKE
 - `search.js` — find in files (ripgrep, `git grep` fallback)
 - `code-nav.js` — go-to-definition: the project's own `tsserver` per worktree, falling back to the main checkout's `node_modules`, then a ripgrep declaration search
 - `rn-net.js` — React Native network inspector and console: attaches to the app's JS runtime through Metro's CDP proxy and installs an XHR recorder and a console/error logger via `Runtime.evaluate`/`Runtime.addBinding`
-- `activity.js` — the in-memory hook-event log behind Agent Activity (a PreToolUse/PostToolUse pair becomes one entry)
-- `devices.js` — Device Mirror: booted iOS Simulators (`xcrun simctl`) and Android devices (`adb`), screenshots and Android input
 - `icons.js` — the Material Icon Theme manifest and icon names
 - `app-theme.js` — the constant theme object (fonts, colours, opacity), sent to the renderer at startup
 - `util.js` — `escapeRe`, `sh`, `slugify`, `insideCwd`, `eachLine`, `kill`
@@ -54,9 +52,9 @@ Everything in `main/` and `renderer/` is packaged (`build.files` in `package.jso
 - `views/review.js` → `Review` (diff view)
 - `views/search.js` → `QuickOpen` (⌘P) and `SearchPanel` (⌘⇧F, mounted in the Files tab sidebar)
 - `views/explorer.js` → `Explorer` (Files tab: tree + Monaco editor, loaded lazily via its AMD loader from `node_modules/monaco-editor/min`; also language detection, extra JS/TS highlighting rules, and the definition provider/editor opener)
-- `apps/` → `DeckApps`: `index.js` is the registry (one shared instance per app whose element is moved into whichever workspace tab shows it); `json.js`, `network.js`, `notes.js`, `tasks.js`, `activity.js`, `rn-console.js`, `device-mirror.js`, `converters.js` each `DeckApps.register()` one app. A new app is a new file there plus a `<script>` tag. Apps share `DeckApps.ui` (`button`, `copy`, `sendToClaude`, which bracket-pastes text into the active workspace's Claude prompt).
-- `shell/` — the shell. Unlike the files above (IIFEs that publish one global), these share the global scope, so their order matters: `state.js` (`S`, `views`, `terms`), `terminals.js`, `tabs.js` (the tab system: `openTab`/`activateTab`/`closeTab`, `TAB_KINDS`/`kindInfo`), `sidebar.js`, `new-worktree.js` (the ⌘N form), `tooltip.js`, `palette.js` (⌘K), `app.js` (git polling, events from the main process, global shortcuts — one capture-phase `keydown` handler; terminals let `isAppShortcut` keys through — and boot).
-- `styles/` — `shell.css`, `apps.css`, `review.css`, `explorer.css` (the Files tab reuses the review layout's `.rv-*` classes).
+- `apps/` → `DeckApps`: `index.js` is the registry (one shared instance per app whose element is moved into whichever workspace tab shows it); `json.js`, `network.js`, `notes.js`, `tasks.js`, `rn-console.js`, `converters.js` each `DeckApps.register()` one app. A new app is a new file there plus a `<script>` tag. Apps share `DeckApps.ui` (`button`, `copy`, `sendToClaude`, which bracket-pastes text into the active workspace's Claude prompt).
+- `shell/` — the shell. Unlike the files above (IIFEs that publish one global), these share the global scope, so their order matters: `state.js` (`S`, `views`, `terms`), `terminals.js`, `tabs.js` (the tab system: `openTab`/`activateTab`/`closeTab`, `TAB_KINDS`/`kindInfo`), `sidebar.js`, `new-worktree.js` (the ⌘N form), `tooltip.js`, `palette.js` (⌘K), `settings.js` (⌘,: `AppSettings`, the full-window preferences page, which applies accent/zoom/terminal overrides from `deck.settings` and persists them in localStorage), `app.js` (git polling, events from the main process, global shortcuts — one capture-phase `keydown` handler; terminals let `isAppShortcut` keys through — and boot).
+- `styles/` — `shell.css`, `apps.css`, `review.css`, `explorer.css`, `settings.css` (the Files tab reuses the review layout's `.rv-*` classes).
 
 Per-workspace view = `views.get(wsId)` with `v.tabs`; tab layouts persist in `localStorage` (`deck.tabs.<wsId>`), app data under `deck.app.*`.
 

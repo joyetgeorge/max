@@ -11,7 +11,7 @@ const { escapeRe } = require('./util');
 const BACKUP_EVERY_MS = 10 * 60 * 1000;
 const BACKUP_KEEP = 30;
 const SAVE_DELAY_MS = 200;
-const emptyState = () => ({ workspaces: [], repos: {}, activeId: null });
+const emptyState = () => ({ workspaces: [], repos: {}, activeId: null, settings: { agent: 'claude' } });
 
 // Workspace names: auto-named ones follow Claude Code's conversation topic (ws.topic, from the
 // terminal title); a name you typed (at creation or by renaming) is kept (ws.nameLocked).
@@ -24,6 +24,9 @@ function migrate(state) {
     const fromPrompt = !!ws.title && ws.title.startsWith(ws.name || '\0');
     ws.nameLocked = !(generated || fromPrompt);
   }
+  // App settings: which coding CLI a worktree's agent tab starts.
+  state.settings = state.settings || {};
+  if (state.settings.agent !== 'opencode') state.settings.agent = 'claude';
 }
 
 // readOnly: a copy that only hands over to the running one on launch must never write.

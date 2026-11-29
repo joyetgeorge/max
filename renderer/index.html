@@ -13,27 +13,52 @@
     <link rel="stylesheet" href="styles/apps.css" />
     <link rel="stylesheet" href="styles/review.css" />
     <link rel="stylesheet" href="styles/explorer.css" />
+    <link rel="stylesheet" href="styles/settings.css" />
     <link rel="stylesheet" href="../node_modules/vanilla-jsoneditor/themes/jse-theme-dark.css" />
   </head>
   <body>
-    <aside id="sidebar">
-      <div id="sidebar-sash" title="Drag to resize · double-click to reset"></div>
-      <div class="drag titlebar"></div>
-      <ul id="ws-list"></ul>
-    </aside>
-
-    <main id="main">
-      <div id="empty" class="empty hidden">
-        <div class="drag titlebar"></div>
-        <div class="empty-inner">
-          <img class="logo" src="assets/logo.png" alt="" width="88" height="88" />
-          <h1>Max</h1>
-          <p>Run several Claude Code agents side by side, each in its own git worktree.</p>
-          <button id="btn-new-empty" class="primary">Open a repository <kbd>⌘N</kbd></button>
+    <div id="app">
+      <aside id="sidebar">
+        <div id="sidebar-sash" title="Drag to resize · double-click to reset"></div>
+        <header class="sidebar-head drag">
+          <span class="sidebar-brand">Max</span>
+          <span class="sidebar-head-actions">
+            <button class="sb-btn" id="btn-collapse-sidebar" title="Hide sidebar (⌘B)" aria-label="Hide sidebar">
+              <i class="ph ph-sidebar-simple" aria-hidden="true"></i>
+            </button>
+          </span>
+        </header>
+        <div class="sidebar-section">
+          <span class="sidebar-section-name">Worktrees</span>
+          <span class="sidebar-section-count" id="ws-count"></span>
+          <button class="sb-btn" id="btn-new-worktree" title="New worktree (⌘N)" aria-label="New worktree">
+            <i class="ph ph-plus" aria-hidden="true"></i>
+          </button>
         </div>
-      </div>
-      <div id="views"></div>
-    </main>
+        <ul id="ws-list"></ul>
+        <footer class="sidebar-foot">
+          <button class="sidebar-action" id="btn-settings" title="Settings (⌘,)">
+            <i class="ph ph-gear-six" aria-hidden="true"></i>
+            <span>Settings</span>
+          </button>
+        </footer>
+      </aside>
+
+      <main id="main">
+        <div id="empty" class="empty hidden">
+          <div class="drag titlebar"></div>
+          <div class="empty-inner">
+            <img class="logo" src="assets/logo.png" alt="" width="88" height="88" />
+            <h1>Max</h1>
+            <p>Run several Claude Code agents side by side, each in its own git worktree.</p>
+            <button id="btn-new-empty" class="primary">Open a repository <kbd>⌘N</kbd></button>
+          </div>
+        </div>
+        <div id="views"></div>
+      </main>
+
+      <div id="settings" class="settings hidden" role="dialog" aria-modal="true" aria-label="Settings"></div>
+    </div>
 
     <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
       <form id="new-form" class="sheet">
@@ -103,9 +128,7 @@
     <script src="apps/network.js"></script>
     <script src="apps/notes.js"></script>
     <script src="apps/tasks.js"></script>
-    <script src="apps/activity.js"></script>
     <script src="apps/rn-console.js"></script>
-    <script src="apps/device-mirror.js"></script>
     <script src="apps/converters.js"></script>
     <script src="shell/state.js"></script>
     <script src="shell/terminals.js"></script>
@@ -114,6 +137,7 @@
     <script src="shell/new-worktree.js"></script>
     <script src="shell/tooltip.js"></script>
     <script src="shell/palette.js"></script>
+    <script src="shell/settings.js"></script>
     <script src="shell/app.js"></script>
   </body>
 </html>

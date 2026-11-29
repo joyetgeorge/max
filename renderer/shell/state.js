@@ -19,7 +19,7 @@ const STATUS_TEXT = {
 
 // workspaces/repos/activeId/home come from the main process at boot; runtime is each workspace's
 // live status (pushed by the main process), git its branch + diff stat (polled).
-const S = { workspaces: [], runtime: {}, activeId: null, repos: {}, git: {}, home: '' };
+const S = { workspaces: [], runtime: {}, activeId: null, repos: {}, git: {}, home: '', settings: { agent: 'claude' } };
 const views = new Map(); // wsId -> view
 const terms = new Map(); // key -> { term, fit, host, wsId, kind }
 
@@ -30,3 +30,6 @@ const repoName = (repo) => repo.split('/').filter(Boolean).pop() || repo;
 const shortPath = (p) => (S.home && p.startsWith(S.home) ? `~${p.slice(S.home.length)}` : p);
 // Every worktree branch starts with deck/; that's noise in the UI.
 const shortBranch = (b) => (b || '').replace(/^deck\//, '');
+const agentId = (ws) => ((ws?.agent || S.settings?.agent) === 'opencode' ? 'opencode' : 'claude');
+// Which CLI a worktree's agent tab runs: the CLI it started with, else the app setting (Settings → General).
+const agentName = (ws) => (agentId(ws) === 'opencode' ? 'OpenCode' : 'Claude');

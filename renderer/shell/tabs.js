@@ -7,10 +7,10 @@
 // and ⌘⇧T reopens the last one closed.
 // `mat` is the Material Icon Theme icon shown on the tab and the New tab page.
 const TAB_KINDS = {
-  claude: { title: 'Claude', mat: 'claude', single: true, desc: 'The agent for this worktree' },
-  shell: { title: 'Shell', mat: 'console', desc: 'A terminal in the worktree' },
-  review: { title: 'Review', mat: 'diff', single: true, desc: 'Changes against the base branch' },
-  explorer: { title: 'Files', mat: 'folder-open', single: true, desc: 'File tree, source & Markdown preview' },
+  claude: { title: 'Claude', mat: 'claude', color: '#d97757', single: true, desc: 'The agent for this worktree' },
+  shell: { title: 'Shell', mat: 'console', color: 'var(--running)', desc: 'A terminal in the worktree' },
+  review: { title: 'Review', mat: 'diff', color: 'var(--waiting)', single: true, desc: 'Changes against the base branch' },
+  explorer: { title: 'Files', mat: 'folder-open', color: 'var(--bot-3)', single: true, desc: 'File tree, source & Markdown preview' },
   newtab: { title: 'New tab', mat: 'folder-app' },
 };
 function kindInfo(kind) {
@@ -21,14 +21,17 @@ function kindInfo(kind) {
   return TAB_KINDS[kind];
 }
 // Full-colour Material icons; the negative delay keeps the Claude pulse continuous across re-renders.
-const kindIcon = (kind) =>
-  h('img', {
-    class: `mat-icon${kind === 'claude' ? ' claude-icon' : ''}`,
-    src: matIconSrc(kindInfo(kind).mat),
+// The agent tab uses the running CLI's mark (OpenCode's is monochrome, so it's tinted white).
+const kindIcon = (kind, ws) => {
+  const opencode = kind === 'claude' && agentId(ws) === 'opencode';
+  return h('img', {
+    class: `mat-icon${kind === 'claude' ? ' claude-icon' : ''}${opencode ? ' oc-icon' : ''}`,
+    src: opencode ? 'assets/opencode.svg' : matIconSrc(kindInfo(kind).mat),
     alt: '',
     draggable: 'false',
     style: kind === 'claude' ? `animation-delay: -${Date.now() % 1100}ms` : null,
   });
+};
 
 let tabSeq = 0;
 const activeTab = (v) => v?.tabs.find((t) => t.id === v.active);
@@ -91,7 +94,7 @@ function saveTabs(v) {
   store.setJson(tabsKey(v.id), { tabs, active: v.tabs.findIndex((t) => t.id === v.active) });
 }
 function restoreTabs(v) {
-  const saved = store.json(tabsKey(v.id));
+  const saved = AppSettings.get('restoreTabs') === false ? null : store.json(tabsKey(v.id));
   v.restoring = true;
   // Shells come back as fresh shells after a quit; after a reload (⌘R) the same termKind
   // reattaches to the shell that's still running.
@@ -215,7 +218,7 @@ function renderStrip(v) {
   v.strip.replaceChildren(
     ...v.tabs.map((t, i) => {
       const info = kindInfo(t.kind);
-      const title = t.kind === 'shell' && shells > 1 ? `Shell ${t.num}` : info.title;
+      const title = t.kind === 'claude' ? agentName(wsById(v.id)) : t.kind === 'shell' && shells > 1 ? `Shell ${t.num}` : info.title;
       const key = i < 8 ? `⌃${i + 1}` : i === v.tabs.length - 1 ? '⌃9' : '';
       return h(
         'div',
@@ -252,7 +255,7 @@ function renderStrip(v) {
             renderStrip(v);
           },
         },
-        h('span', { class: 'wtab-icon' }, kindIcon(t.kind)),
+        h('span', { class: 'wtab-icon' }, kindIcon(t.kind, wsById(v.id))),
         h('span', { class: 'wtab-title' }, title),
         key ? h('span', { class: 'wtab-idx' }, key) : null,
         h(
@@ -284,14 +287,15 @@ function newTabPage(v, tab) {
   };
   const tile = (kind) => {
     const info = kindInfo(kind);
+    const agent = kind === 'claude' ? agentId(wsById(v.id)) : null;
     const b = h(
       'button',
       { class: 'app-tile', onclick: () => pick(kind) },
-      h('span', { class: 'app-tile-icon' }, kindIcon(kind)),
-      h('span', { class: 'app-tile-name' }, info.title),
+      h('span', { class: 'app-tile-icon' }, kindIcon(kind, wsById(v.id))),
+      h('span', { class: 'app-tile-name' }, kind === 'claude' ? agentName(wsById(v.id)) : info.title),
       h('span', { class: 'app-tile-desc' }, info.desc || ''),
     );
-    b.style.setProperty('--tile', info.color || (kind === 'claude' ? '#d97757' : 'var(--accent)'));
+    b.style.setProperty('--tile', kind === 'claude' ? (agent === 'opencode' ? 'var(--accent)' : '#d97757') : info.color || 'var(--accent)');
     return b;
   };
   return h(

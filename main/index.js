@@ -12,8 +12,6 @@ const theme = require('./app-theme');
 const createStore = require('./state');
 const createHookServer = require('./hooks');
 const createRnNet = require('./rn-net');
-const createActivityLog = require('./activity');
-const createDevices = require('./devices');
 const createCodeNav = require('./code-nav');
 const searchFiles = require('./search');
 const Git = require('./git');
@@ -157,7 +155,6 @@ async function adoptOrphanWorktrees() {
 
 // ---------- runtime status ----------
 const send = (ch, ...args) => win && !win.isDestroyed() && win.webContents.send(ch, ...args);
-const activity = createActivityLog(send);
 
 function rt(id) {
   if (!runtime.has(id)) runtime.set(id, { status: 'idle', activity: '', message: '', unread: false, agents: [] });
@@ -192,7 +189,6 @@ function describeTool(p) {
 function handleHook(wsId, event, p) {
   const ws = findWs(wsId);
   const isActive = state.activeId === wsId && win && win.isFocused();
-  activity.log(wsId, event, p);
   switch (event) {
     case 'SessionStart':
       if (p.session_id && ws.sessionId !== p.session_id) {
@@ -265,31 +261,47 @@ function notify(ws, body) {
 }
 
 // ---------- PTYs ----------
+// Which CLI a worktree's agent tab starts: Claude Code (hooks, resume, permissions) or OpenCode.
+const agentOf = () => (state.settings?.agent === 'opencode' ? 'opencode' : 'claude');
+
 function spawnTerm(wsId, kind, cols, rows) {
   const key = `${wsId}:${kind}`;
   if (ptys.has(key)) return { key, alive: true };
   const ws = findWs(wsId);
   if (!ws) throw new Error('Unknown workspace');
 
+  const agent = agentOf();
   let command;
   if (kind === 'claude') {
-    const settings = hookServer.writeSettings(wsId);
-    // A repo can need its own launcher (e.g. a script that adds --add-dir flags and then execs claude).
-    // It's used verbatim as a shell command; our flags are appended, so it must pass "$@" through to claude.
-    const launcher = ws.claudeCommand || state.repos[ws.repo]?.claudeCommand || 'claude';
-    const parts = [launcher, '--settings', sh(settings)];
-    // Resume the saved conversation; if that's unknown (or its transcript is gone), continue the
-    // folder's most recent one, so a workspace never silently starts from scratch.
-    const sessions = claudeSessionsDir(ws.cwd);
-    if (ws.sessionId && fs.existsSync(path.join(sessions, `${ws.sessionId}.jsonl`))) parts.push('--resume', sh(ws.sessionId));
-    else if (!ws.pendingPrompt && hasSessions(sessions)) parts.push('--continue');
-    else if (ws.pendingPrompt) parts.push(sh(ws.pendingPrompt));
-    if (ws.pendingPrompt) {
-      delete ws.pendingPrompt;
-      save();
+    const prompt = ws.pendingPrompt;
+    delete ws.pendingPrompt;
+    if (prompt) save();
+    if (agent === 'opencode') {
+      // OpenCode has no Claude Code hooks, so it gets no live status events; it keeps its own
+      // session per worktree folder and takes the first prompt as a flag.
+      const parts = ['opencode'];
+      if (ws.opencodeStarted) parts.push('--continue');
+      if (prompt) parts.push('--prompt', sh(prompt));
+      ws.opencodeStarted = true;
+      command = `${parts.join(' ')}; echo; echo "[opencode exited — restart it with ⌘⇧R]"; exec ${USER_SHELL} -l`;
+    } else {
+      const settings = hookServer.writeSettings(wsId);
+      // A repo can need its own launcher (e.g. a script that adds --add-dir flags and then execs claude).
+      // It's used verbatim as a shell command; our flags are appended, so it must pass "$@" through to claude.
+      const launcher = ws.claudeCommand || state.repos[ws.repo]?.claudeCommand || 'claude';
+      const parts = [launcher, '--settings', sh(settings)];
+      // Resume the saved conversation; if that's unknown (or its transcript is gone), continue the
+      // folder's most recent one, so a workspace never silently starts from scratch.
+      const sessions = claudeSessionsDir(ws.cwd);
+      if (ws.sessionId && fs.existsSync(path.join(sessions, `${ws.sessionId}.jsonl`))) parts.push('--resume', sh(ws.sessionId));
+      else if (!prompt && hasSessions(sessions)) parts.push('--continue');
+      else if (prompt) parts.push(sh(prompt));
+      // Keep a shell around if claude exits so the user can see why.
+      command = `${parts.join(' ')}; echo; echo "[claude exited — restart it with ⌘⇧R]"; exec ${USER_SHELL} -l`;
     }
-    // Keep a shell around if claude exits so the user can see why.
-    command = `${parts.join(' ')}; echo; echo "[claude exited — restart it with ⌘⇧R]"; exec ${USER_SHELL} -l`;
+    ws.agent = agent; // the sidebar and tab titles follow the running CLI
+    save();
+    send('ws:updated', ws);
   } else if (ws.pendingSetup) {
     command = `echo "▶ setup: ${ws.pendingSetup.replace(/"/g, '\\"')}"; ${ws.pendingSetup}; exec ${USER_SHELL} -l`;
     delete ws.pendingSetup;
@@ -313,7 +325,8 @@ function spawnTerm(wsId, kind, cols, rows) {
     },
   });
   ptys.set(key, p);
-  if (kind === 'claude') setStatus(wsId, { status: 'starting', activity: '', message: '', agents: [] });
+  // OpenCode has no hooks, so it reports no status of its own: show it as ready once it's up.
+  if (kind === 'claude') setStatus(wsId, { status: agent === 'opencode' ? 'idle' : 'starting', activity: '', message: '', agents: [] });
 
   // Coalesce output into ~8ms frames to keep IPC cheap during heavy redraws.
   let buf = '';
@@ -367,8 +380,16 @@ function registerIpc() {
     activeId: state.activeId,
     runtime: Object.fromEntries(runtime),
     home: os.homedir(),
+    settings: state.settings,
     theme,
   }));
+
+  // App settings that the main process needs (the agent CLI, used when a worktree's agent starts).
+  handle('settings:set', (key, value) => {
+    if (key === 'agent') state.settings.agent = value === 'opencode' ? 'opencode' : 'claude';
+    save();
+    return state.settings;
+  });
 
   // ----- repositories -----
   handle('repo:pick', async () => {
@@ -520,7 +541,9 @@ function registerIpc() {
   handle('term:restart', (wsId, kind, cols, rows, fresh) => {
     killTerm(`${wsId}:${kind}`);
     if (fresh) {
-      delete findWs(wsId).sessionId;
+      const ws = findWs(wsId);
+      delete ws.sessionId;
+      delete ws.opencodeStarted; // OpenCode starts a new conversation too
       save();
     }
     return spawnTerm(wsId, kind, cols, rows);
@@ -611,22 +634,6 @@ function registerIpc() {
   handle('rnnet:start', () => rnNet.start());
   handle('rnnet:reconnect', () => rnNet.reconnect());
   handle('rnnet:reload', () => rnNet.reload());
-  // Agent Activity: the hook-event log (see activity.js).
-  handle('activity:list', () => activity.list());
-  handle('activity:clear', () => activity.clear());
-  // Device Mirror: simulator / device screenshots and Android input (see devices.js).
-  const devices = createDevices();
-  handle('dev:list', () => devices.list());
-  handle('dev:capture', (id) => devices.capture(id));
-  handle('dev:saveTemp', (id) => devices.saveTemp(id));
-  handle('dev:copy', (id) => devices.copy(id));
-  handle('dev:save', async (id) => {
-    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('desktop'), devices.defaultName(id)), filters: [{ name: 'PNG image', extensions: ['png'] }] });
-    return r.canceled ? null : devices.saveTo(id, r.filePath);
-  });
-  handle('dev:openUrl', (id, url) => devices.openUrl(id, String(url)));
-  handle('dev:input', (id, ev) => devices.input(id, ev));
-  handle('dev:openSimulator', () => devices.openSimulator());
   // Reminders from the renderer (e.g. a task falling due): a click tells the page which item it was about.
   handle('notify', ({ title, body, tag }) => showNotification(title, body, () => send('notify:click', tag)));
 }
@@ -636,7 +643,26 @@ function buildMenu() {
   const isMac = process.platform === 'darwin';
   Menu.setApplicationMenu(
     Menu.buildFromTemplate([
-      ...(isMac ? [{ role: 'appMenu' }] : []),
+      ...(isMac
+        ? [
+            {
+              label: app.name,
+              submenu: [
+                { role: 'about' },
+                { type: 'separator' },
+                { label: 'Settings…', accelerator: 'Cmd+,', click: () => send('menu:settings') },
+                { type: 'separator' },
+                { role: 'services' },
+                { type: 'separator' },
+                { role: 'hide' },
+                { role: 'hideOthers' },
+                { role: 'unhide' },
+                { type: 'separator' },
+                { role: 'quit' },
+              ],
+            },
+          ]
+        : []),
       { role: 'editMenu' },
       {
         label: 'View',

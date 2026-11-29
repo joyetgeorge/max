@@ -83,7 +83,7 @@ function isAppShortcut(e) {
   const k = e.key.toLowerCase();
   if (/^[1-9]$/.test(e.key)) return true;
   if (e.shiftKey && (k === '[' || k === ']' || k === '{' || k === '}' || k === 'd' || k === 'e' || k === 'a' || k === 'r' || k === 't' || k === 'f')) return true;
-  return ['n', 't', 'k', 'j', 'b', 'p', '`'].includes(k);
+  return ['n', 't', 'k', 'j', 'b', 'p', '`', ','].includes(k);
 }
 
 function cycle(dir) {
@@ -108,6 +108,14 @@ function jumpToAttention() {
 window.addEventListener(
   'keydown',
   (e) => {
+    // Settings is modal: it keeps Escape and ⌘, and everything else belongs to its controls.
+    if (AppSettings.isOpen()) {
+      if (e.key === 'Escape' || (e.metaKey && e.key === ',')) {
+        e.preventDefault();
+        AppSettings.close();
+      }
+      return;
+    }
     if (!modal.classList.contains('hidden')) return;
     if (Palette.isOpen()) {
       if (e.metaKey && e.key.toLowerCase() === 'k') {
@@ -155,6 +163,7 @@ window.addEventListener(
     else if (k === 'k') Palette.toggle();
     else if (k === 'n') openModal();
     else if (k === 'j') jumpToAttention();
+    else if (k === ',') AppSettings.toggle();
     else if (k === '`') S.activeId && openShell(S.activeId);
   },
   true,
@@ -163,7 +172,9 @@ window.addEventListener(
 // ⌘W (app menu): close the active window tab — in Files, its open editor tabs go first.
 // Never hides the window: that made the whole app vanish when there was nothing to close.
 deck.onMenuClose(() => {
-  if (!modal.classList.contains('hidden') || Palette.isOpen()) return;
+  if (!modal.classList.contains('hidden')) return;
+  if (AppSettings.isOpen()) return AppSettings.close();
+  if (Palette.isOpen()) return;
   const v = views.get(S.activeId);
   const tab = activeTab(v);
   if (!tab) return;
@@ -178,10 +189,14 @@ window.addEventListener('focus', () => {
   }
 });
 
+// App menu → Settings… (⌘,). The accelerator lives in the menu, so the page rarely sees the key.
+deck.onMenuSettings(() => AppSettings.open());
+
 // ---------- boot ----------
 (async function boot() {
   const st = await deck.getState();
   window.AppTheme.apply(st.theme);
+  AppSettings.apply(); // accent, interface scale, terminal prefs
   delete st.theme;
   Object.assign(S, st);
   renderSidebar();
@@ -190,3 +205,8 @@ window.addEventListener('focus', () => {
   else showView(null);
   S.workspaces.forEach((w) => refreshGit(w.id));
 })();
+
+// Sidebar header/footer buttons (the list itself is rebuilt on every status change, these are not).
+$('#btn-collapse-sidebar').addEventListener('click', toggleSidebar);
+$('#btn-new-worktree').addEventListener('click', () => openModal());
+$('#btn-settings').addEventListener('click', () => AppSettings.open());

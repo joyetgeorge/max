@@ -24,16 +24,16 @@ const Palette = (() => {
       add('Worktree', 'Go to file…', 'file-magnifying-glass', withWs(quickOpen), { key: '⌘P', hint: 'by name · name:line' });
       add('Worktree', 'Search in files', 'magnifying-glass', withWs(searchInFiles), { key: '⌘⇧F', hint: 'ripgrep · regex, case, whole word' });
       add('Worktree', 'Create pull request', 'git-pull-request', withWs(preparePr), { hint: 'pre-fills gh pr create in the shell' });
-      add('Worktree', 'Restart Claude', 'arrow-clockwise', withWs((id) => restartClaude(id, false)), { key: '⌘⇧R', hint: 'resume conversation' });
-      add('Worktree', 'Restart Claude with a new conversation', 'chat-circle-dots', withWs((id) => restartClaude(id, true)));
+      add('Worktree', 'Restart agent', 'arrow-clockwise', withWs((id) => restartClaude(id, false)), { key: '⌘⇧R', hint: 'resume the conversation' });
+      add('Worktree', 'Restart agent with a new conversation', 'chat-circle-dots', withWs((id) => restartClaude(id, true)));
       add('Worktree', 'Rename worktree', 'pencil-simple-line', withWs(renameActive));
-      if (ws.nameLocked) add('Worktree', 'Name from Claude’s topic', 'sparkle', withWs((id) => setAutoName(id, true)), { hint: ws.topic ? `→ ${ws.topic}` : 'follows the conversation' });
+      if (ws.nameLocked) add('Worktree', 'Name from the agent’s topic', 'sparkle', withWs((id) => setAutoName(id, true)), { hint: ws.topic ? `→ ${ws.topic}` : 'follows the conversation' });
       else add('Worktree', 'Keep the current name', 'lock-simple', withWs((id) => setAutoName(id, false)), { hint: 'stop following Claude’s topic' });
       add('Worktree', 'Close worktree', 'x', withWs(closeWorkspace), { danger: true });
       add('Open', 'Open in VS Code', 'code', withWs((id) => deck.openPath(id, 'vscode')));
       add('Open', 'Reveal in Finder', 'folder-open', withWs((id) => deck.openPath(id, 'finder')));
       add('Tabs', 'New tab', 'plus', withWs((id) => openTab(id, 'newtab')), { key: '⌘T' });
-      add('Tabs', 'Claude', 'sparkle', withWs((id) => openTab(id, 'claude')));
+      add('Tabs', agentName(ws), agentId(ws) === 'opencode' ? 'code' : 'sparkle', withWs((id) => openTab(id, 'claude')));
       add('Tabs', 'Shell', 'terminal-window', withWs(openShell), { key: '⌘`' });
       add('Tabs', 'New shell', 'terminal-window', withWs((id) => openTab(id, 'shell')));
       add('Tabs', 'Close tab', 'x', withWs((id) => closeTab(views.get(id), views.get(id).active)), { key: '⌘W' });
@@ -47,6 +47,7 @@ const Palette = (() => {
       const dir = await deck.pickRepo();
       if (dir) openModal(dir);
     });
+    add('General', 'Settings…', 'gear-six', () => AppSettings.open(), { key: '⌘,', hint: 'appearance, terminal, shortcuts' });
     add('General', 'Toggle sidebar', 'sidebar', toggleSidebar, { key: '⌘B' });
     add('General', 'Next worktree needing attention', 'bell-simple', jumpToAttention, { key: '⌘J' });
     S.workspaces.forEach((w, i) => {

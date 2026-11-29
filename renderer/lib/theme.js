@@ -11,6 +11,14 @@
   const alpha = (h, a) => `rgba(${rgb(h).join(', ')}, ${a})`;
 
   let current = null;
+  let activeScheme = null;
+  let accentOverride = null;
+
+  // The colour fields of a scheme, layered over the shared settings (fonts, padding, opacity).
+  function effective(k) {
+    const s = k && activeScheme && k.schemes?.[activeScheme];
+    return s ? { ...k, ...s } : k;
+  }
 
   function fontStack(k) {
     const fams = [k.fontFamily, k.symbolFont, 'Symbols Nerd Font Mono', 'SF Mono', 'ui-monospace', 'Menlo'].filter(Boolean);
@@ -22,6 +30,7 @@
     const fg = k.foreground;
     const a = k.ansi;
     const op = k.opacity;
+    const accent = accentOverride || k.activeBorder;
     const [pt, pr, pb, pl] = k.padding;
     return {
       // Surfaces: each region paints one translucent layer so the blur shows through.
@@ -29,19 +38,30 @@
       '--bg-2': alpha(mix(bg, '#000000', 0.22), op),
       '--bg-solid': bg,
       '--bg-solid-2': mix(bg, fg, 0.05),
+      // The window frame behind the rounded panels (Settings, the shell) — pure black, like a
+      // native titlebar sitting around the app's surfaces.
+      '--chrome': alpha(mix(bg, '#000000', 0.55), op),
+      // Cards (settings groups, sheets, tiles): one step above the panel, no translucency drift.
+      '--card': alpha(mix(bg, fg, 0.035), op),
+      '--card-2': alpha(mix(bg, fg, 0.06), op),
       // Overlays stack on top of a surface without adding opacity drift.
       '--bg-3': alpha(fg, 0.09),
       '--bg-hover': alpha(fg, 0.06),
       '--overlay-dark': 'rgba(0, 0, 0, 0.18)',
       '--border': k.inactiveBorder,
-      '--border-soft': alpha(fg, 0.14),
+      '--border-soft': alpha(fg, 0.1),
+      '--border-strong': alpha(fg, 0.18),
+      // Shadows for the window frame and floating surfaces (menus, sheets, toasts).
+      '--shadow-lg': '0 24px 60px rgba(0, 0, 0, 0.45)',
+      '--shadow-md': '0 10px 30px rgba(0, 0, 0, 0.35)',
       '--text': fg,
       '--text-strong': a[15],
       '--dim': mix(fg, bg, 0.36),
       '--faint': mix(fg, bg, 0.56),
-      '--accent': k.activeBorder,
-      '--accent-strong': k.activeBorder,
+      '--accent': accent,
+      '--accent-strong': accent,
       '--accent-text': k.cursorText,
+      '--accent-soft': alpha(accent, 0.14),
       '--selection': k.selectionBackground,
       '--running': a[4],
       '--waiting': a[3],
@@ -96,9 +116,10 @@
 
   function termOptions(k) {
     const a = k.ansi;
+    const accent = accentOverride || k.activeBorder;
     return {
       fontFamily: fontStack(k),
-      fontSize: k.fontSize,
+      fontSize: +k.fontSize,
       lineHeight: k.cellHeight,
       cursorStyle: k.cursorShape,
       cursorBlink: k.cursorBlink,
@@ -108,7 +129,7 @@
         // Transparent so the translucent pane (and the blur behind it) shows through.
         background: k.opacity < 1 ? 'rgba(0, 0, 0, 0)' : k.background,
         foreground: k.foreground,
-        cursor: k.cursor,
+        cursor: accent,
         cursorAccent: k.cursorText,
         selectionBackground: k.selectionBackground,
         ...(k.selectionForeground ? { selectionForeground: k.selectionForeground } : {}),
@@ -132,16 +153,32 @@
     };
   }
 
-  function apply(k) {
+  function apply(k, opts = {}) {
     current = k;
+    if (opts.scheme !== undefined) activeScheme = opts.scheme;
+    accentOverride = opts.accent || null;
     const root = document.documentElement;
-    for (const [name, value] of Object.entries(cssVars(k))) root.style.setProperty(name, value);
+    for (const [name, value] of Object.entries(cssVars(effective(k)))) root.style.setProperty(name, value);
     root.classList.toggle('translucent', k.opacity < 1);
   }
 
   window.AppTheme = {
     apply,
-    termOptions: () => (current ? termOptions(current) : {}),
+    // Settings applies a scheme and/or accent without reloading the app theme.
+    restyle(opts) {
+      apply(current, opts);
+    },
+    // Settings changes the accent without reloading the app theme.
+    applyAccent(hex) {
+      apply(current, { scheme: activeScheme, accent: hex });
+    },
+    get scheme() {
+      return activeScheme;
+    },
+    get accent() {
+      return accentOverride || effective(current)?.activeBorder;
+    },
+    termOptions: () => (current ? termOptions(effective(current)) : {}),
     get current() {
       return current;
     },
