@@ -340,5 +340,5 @@
     };
   }
 
-  window.DeckApps.register({ id: 'network', name: 'Network', desc: 'React Native app requests, via Metro', icon: 'wifi-high', mat: 'http', color: 'var(--bot-4)', build: networkApp });
+  window.DeckApps.register({ id: 'network', name: 'Network', desc: 'React Native app requests, via Metro', icon: 'wifi-high', color: 'var(--bot-4)', build: networkApp });
 })();

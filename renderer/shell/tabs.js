@@ -16,17 +16,20 @@ const TAB_KINDS = {
 function kindInfo(kind) {
   if (kind.startsWith('app:')) {
     const app = window.DeckApps.list.find((a) => `app:${a.id}` === kind);
-    return app && { title: app.name, mat: app.mat, color: app.color, single: true, desc: app.desc };
+    return app && { title: app.name, ph: app.icon, color: app.color, single: true, desc: app.desc };
   }
   return TAB_KINDS[kind];
 }
-// Full-colour Material icons; the negative delay keeps the Claude pulse continuous across re-renders.
+// Full-colour Material icons for the worktree tools; apps use their Phosphor icon (monochrome).
+// The negative delay keeps the Claude pulse continuous across re-renders.
 // The agent tab uses the running CLI's mark (OpenCode's is monochrome, so it's tinted white).
 const kindIcon = (kind, ws) => {
+  const info = kindInfo(kind);
+  if (info?.ph) return h('i', { class: `ph ph-${info.ph} app-icon`, 'aria-hidden': 'true' });
   const opencode = kind === 'claude' && agentId(ws) === 'opencode';
   return h('img', {
     class: `mat-icon${kind === 'claude' ? ' claude-icon' : ''}${opencode ? ' oc-icon' : ''}`,
-    src: opencode ? 'assets/opencode.svg' : matIconSrc(kindInfo(kind).mat),
+    src: opencode ? 'assets/opencode.svg' : matIconSrc(info.mat),
     alt: '',
     draggable: 'false',
     style: kind === 'claude' ? `animation-delay: -${Date.now() % 1100}ms` : null,
@@ -46,12 +49,14 @@ function buildView(ws) {
   v.branch = h('span', { class: 'chip' }, icon('git-branch'), v.branchText);
   // The diff chip doubles as the Review toggle — it's only there when there's something to review.
   v.stat = h('span', { class: 'chip stat-chip hidden', title: 'Review changes (⌘⇧D)', onclick: () => toggleReview(ws.id) });
+  // Shortcut icons for the apps picked in Settings → General → Toolbar.
+  v.quick = h('span', { class: 'quick-apps hidden', role: 'group', 'aria-label': 'Quick apps' });
   v.strip = h('div', { class: 'wtabs', role: 'tablist' });
   v.stage = h('div', { class: 'stage' });
   v.el = h(
     'section',
     { class: 'view hidden', 'data-id': ws.id },
-    h('div', { class: 'toolbar' }, v.title, v.strip, h('span', { class: 'spacer' }), v.branch, v.stat),
+    h('div', { class: 'toolbar' }, v.title, v.strip, h('span', { class: 'spacer' }), v.branch, v.stat, v.quick),
     v.stage,
   );
   $('#views').append(v.el);
@@ -212,6 +217,34 @@ function cycleTab(wsId, dir) {
 }
 
 let tabDragId = null;
+// The toolbar's quick-app icons: one button per app enabled in Settings, after the branch and
+// change count. They open the same single app tab as the New tab page, so a click switches to it.
+function renderQuickApps(v) {
+  if (!v.quick) return;
+  const on = new Set(AppSettings.get('toolbarApps') || []);
+  const apps = window.DeckApps.list.filter((a) => on.has(a.id));
+  const active = activeTab(v)?.kind;
+  v.quick.classList.toggle('hidden', !apps.length);
+  v.quick.replaceChildren(
+    ...apps.map((a) =>
+      h(
+        'button',
+        {
+          class: `quick-app${active === `app:${a.id}` ? ' on' : ''}`,
+          title: `${a.name} — ${a.desc || 'Open in a tab'}`,
+          'aria-label': `Open ${a.name}`,
+          onclick: () => openTab(v.id, `app:${a.id}`),
+        },
+        h('i', { class: `ph ph-${a.icon}`, 'aria-hidden': 'true' }),
+      ),
+    ),
+  );
+}
+// Settings changed the list: repaint every workspace's toolbar.
+function refreshQuickApps() {
+  for (const v of views.values()) renderQuickApps(v);
+}
+
 function renderStrip(v) {
   const shells = v.tabs.filter((t) => t.kind === 'shell').length;
   const st = statusOf(v.id);
@@ -275,6 +308,7 @@ function renderStrip(v) {
     h('button', { class: 'wtab-new', title: 'New tab (⌘T)', onclick: () => openTab(v.id, 'newtab') }, icon('plus')),
   );
   $('.wtab.on', v.strip)?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  renderQuickApps(v);
   saveTabs(v);
   scheduleSidebar(); // the sidebar shows each workspace's open tabs
 }

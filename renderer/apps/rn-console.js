@@ -284,7 +284,6 @@
     name: 'RN Console',
     desc: 'React Native logs & errors, via Metro',
     icon: 'terminal-window',
-    mat: 'log',
     color: 'var(--waiting)',
     build: rnConsoleApp,
   });

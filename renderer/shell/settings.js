@@ -24,6 +24,7 @@ const AppSettings = (() => {
     cursorBlink: null, // null → the theme's blink
     scrollback: 0, // 0 → the theme's scrollback
     restoreTabs: true,
+    toolbarApps: [], // ids from DeckApps.list shown in the workspace toolbar
     reduceMotion: false,
   };
   const SECTIONS = [
@@ -92,6 +93,7 @@ const AppSettings = (() => {
   function set(k, v) {
     prefs[k] = v;
     save();
+    if (k === 'toolbarApps') refreshQuickApps(); // repaint the toolbars behind the settings page
     apply();
     render();
   }
@@ -177,6 +179,19 @@ const AppSettings = (() => {
     return h('button', { class: `s-btn ${cls}`.trim(), onclick }, label);
   }
 
+  // ---------- toolbar quick apps ----------
+  const toolbarApps = () => prefs.toolbarApps || [];
+  function setToolbarApp(id, on) {
+    const ids = new Set(toolbarApps());
+    if (on) ids.add(id);
+    else ids.delete(id);
+    // Keep registry order, so the toolbar reads the same as the New tab page and this list.
+    set('toolbarApps', window.DeckApps.list.map((a) => a.id).filter((x) => ids.has(x)));
+  }
+  function appTitle(a) {
+    return h('span', { class: 's-row-title-app' }, h('i', { class: `ph ph-${a.icon}`, 'aria-hidden': 'true' }), a.name);
+  }
+
   // ---------- sections ----------
   const BODY = {
     general: () => [
@@ -198,6 +213,13 @@ const AppSettings = (() => {
           'Reopen the tabs that were open last time. Turn this off to always start on the agent tab.',
           toggle(get('restoreTabs'), (v) => set('restoreTabs', v)),
         ),
+      ),
+      sectionCard(
+        'Toolbar',
+        ...window.DeckApps.list.map((a) =>
+          row(appTitle(a), a.desc, toggle(toolbarApps().includes(a.id), (on) => setToolbarApp(a.id, on))),
+        ),
+        h('div', { class: 's-note' }, 'Picked apps get an icon in every workspace toolbar, next to the branch and change count. Click one to open it as a tab.'),
       ),
       sectionCard(
         'Window',

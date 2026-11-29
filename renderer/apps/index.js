@@ -2,8 +2,9 @@
 
 // Built-in dev tools, each opened as a window tab (see openTab in shell/tabs.js).
 // Add an app with a file in this folder that calls DeckApps.register({ id, name, desc,
-// icon (Phosphor, for the ⌘K menu), mat (Material Icon Theme name, for its tab and tile), color,
-// build() -> { el, focus? } }), and load it from index.html; apps are listed in load order.
+// icon (Phosphor; used for its tab, tile, command-menu entry and toolbar shortcut),
+// color (tile background), build() -> { el, focus? } }), and load it from index.html;
+// apps are listed in load order.
 (() => {
   const { node: el, icon: ph } = window.Kit;
 

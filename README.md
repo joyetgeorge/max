@@ -52,6 +52,8 @@ Hover a session to pin it to the top of its repository or to close it. The funne
 
 Every tool in a workspace is a tab, and tabs work like browser tabs. ⌘T opens one, ⌘W closes it, drag to reorder, and ⌘⇧T brings back the last one you closed. Closing the agent tab does not stop the agent.
 
+Your favourite apps can also live in the workspace toolbar: turn them on in **Settings → General → Toolbar** and an icon appears next to the branch and change count, one click away.
+
 <img src="docs/screenshots/tabs.png" alt="Tabs for the agent, Files, JSON Editor, Tasks and a new tab">
 
 ## Starting a workspace
@@ -62,7 +64,7 @@ Press ⌘N or click the folder-plus button. Type the task, and it becomes the ag
 
 ## Settings
 
-Press **⌘,** to open Settings. Choose Claude Code or OpenCode, pick a colour scheme and accent, change the interface scale, or adjust the terminal font and cursor. Changes apply as you make them.
+Press **⌘,** to open Settings. Choose Claude Code or OpenCode, pick a colour scheme and accent, change the interface scale, or adjust the terminal font and cursor. Changes apply as you make them. **General → Toolbar** picks which apps get a shortcut icon in the workspace toolbar.
 
 ![Settings, General](docs/screenshots/settings-general.png)
 

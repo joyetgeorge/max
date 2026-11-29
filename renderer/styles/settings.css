@@ -102,6 +102,8 @@
 .s-row:last-child { border-bottom: 0; }
 .s-row-text { min-width: 0; }
 .s-row-title { font-size: 13px; font-weight: 550; color: var(--text); }
+.s-row-title-app { display: inline-flex; align-items: center; gap: 8px; }
+.s-row-title-app .ph { font-size: 15px; color: var(--dim); }
 .s-row-sub { margin-top: 2px; font-size: 12px; line-height: 1.45; color: var(--faint); max-width: 52ch; }
 .s-row-control { flex: none; display: flex; align-items: center; gap: 8px; }
 

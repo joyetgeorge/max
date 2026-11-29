@@ -116,5 +116,5 @@
     return { el: root, focus: () => sides.left.editor?.focus() };
   }
 
-  window.DeckApps.register({ id: 'json', name: 'JSON Editor', desc: 'Text, tree & table · repair, transform', icon: 'brackets-curly', mat: 'json', color: 'var(--bot-0)', build: jsonEditorApp });
+  window.DeckApps.register({ id: 'json', name: 'JSON Editor', desc: 'Text, tree & table · repair, transform', icon: 'brackets-curly', color: 'var(--bot-0)', build: jsonEditorApp });
 })();

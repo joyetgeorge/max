@@ -657,7 +657,6 @@
     name: 'Converters',
     desc: 'Base64, JWT, timestamps, regex, diff & more',
     icon: 'swap',
-    mat: 'hex',
     color: 'var(--bot-0)',
     build: convertersApp,
   });

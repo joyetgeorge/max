@@ -102,24 +102,15 @@ code { font-family: var(--mono); font-size: 12px; }
   border-right: 1px solid var(--border);
 }
 
-.sidebar-head {
-  height: var(--topbar-h);
-  flex: none;
+.sidebar-section {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 2px;
+  height: var(--topbar-h);
+  flex: none;
+  margin: 0 8px 2px;
   padding: 0 8px 0 12px;
 }
-.sidebar-brand {
-  flex: 1;
-  min-width: 0;
-  font-size: 12.5px;
-  font-weight: 650;
-  letter-spacing: 0.01em;
-  color: var(--text);
-}
-.sidebar-head-actions { display: flex; align-items: center; gap: 2px; }
-
 .sb-btn {
   display: grid;
   place-items: center;
@@ -135,14 +126,6 @@ code { font-family: var(--mono); font-size: 12px; }
 .sb-btn .ph { font-size: 15px; }
 .sb-btn:hover { color: var(--text); background: var(--bg-hover); }
 
-.sidebar-section {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  height: 30px;
-  margin: 8px 8px 2px;
-  padding: 0 2px 0 8px;
-}
 .sidebar-section-name {
   flex: 1;
   min-width: 0;
@@ -310,6 +293,35 @@ body:not(.sidebar-hidden) .toolbar .title { display: none; }
 .stat-chip .add { margin-left: 2px; }
 .stat-chip.on { color: var(--text); border-color: var(--faint); background: var(--bg-hover); }
 
+/* Quick apps: compact icons for the apps picked in Settings → General → Toolbar. */
+.quick-apps {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex: none;
+  margin-left: 2px;
+  padding-left: 8px;
+  border-left: 1px solid var(--border);
+  -webkit-app-region: no-drag;
+}
+.quick-apps.hidden { display: none; }
+.quick-app {
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  cursor: pointer;
+  opacity: 0.8;
+  -webkit-app-region: no-drag;
+}
+.quick-app:hover { background: var(--bg-hover); border-color: var(--border); opacity: 1; }
+.quick-app.on { background: var(--bg-hover); border-color: var(--border-strong); opacity: 1; }
+.quick-app .ph { font-size: 15px; }
+
 /* Window tabs: every pane fills the stage; only the active one is shown. */
 .stage { flex: 1; min-height: 0; position: relative; }
 .tab-pane { position: absolute; inset: 0; background: var(--bg-solid); }
@@ -334,6 +346,7 @@ body:not(.sidebar-hidden) .toolbar .title { display: none; }
 /* Icon, title and ⌃ number share one 16px line box, centred in the 30px tab. */
 .wtab-icon { display: flex; align-items: center; justify-content: center; width: 16px; height: 16px; flex: none; }
 .wtab-icon .mat-icon { display: block; width: 15px; height: 15px; }
+.wtab-icon .ph { font-size: 15px; }
 .wtab-title { flex: 1 1 auto; min-width: 0; height: 16px; line-height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 /* The × takes no room until it's shown (active or hovered tab), so narrow tabs keep their titles. */
 .wtab-close {
@@ -624,6 +637,7 @@ body.sidebar-hidden #sidebar { margin-left: calc(-1 * var(--sidebar-w)); opacity
 }
 .app-tile:hover .app-tile-icon { transform: scale(1.03); }
 .app-tile-icon .mat-icon { width: 22px; height: 22px; filter: brightness(0) invert(1); opacity: 0.94; }
+.app-tile-icon .ph { font-size: 22px; color: rgba(255, 255, 255, 0.94); }
 .app-tile-name { font-size: 13px; font-weight: 600; color: var(--text-strong); }
 .app-tile-desc { font-size: 11.5px; color: var(--faint); }
 
@@ -653,7 +667,7 @@ body.sidebar-hidden #sidebar { margin-left: calc(-1 * var(--sidebar-w)); opacity
 }
 .cmdk-item.sel { background: var(--bg-3); color: var(--text-strong); }
 .cmdk-icon { display: grid; place-items: center; width: 18px; color: var(--dim); }
-.cmdk-icon .ph { font-size: 16px; }
+.cmdk-icon .ph { font-size: 15px; }
 .cmdk-item.sel .cmdk-icon { color: var(--accent); }
 .cmdk-item.danger.sel { color: var(--del); }
 .cmdk-item.danger.sel .cmdk-icon { color: var(--del); }

@@ -209,6 +209,5 @@ deck.onMenuSettings(() => AppSettings.open());
 })();
 
 // Sidebar header/footer buttons (the list itself is rebuilt on every status change, these are not).
-$('#btn-collapse-sidebar').addEventListener('click', toggleSidebar);
 $('#btn-new-worktree').addEventListener('click', () => openModal());
 $('#btn-settings').addEventListener('click', () => AppSettings.open());

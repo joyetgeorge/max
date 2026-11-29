@@ -516,5 +516,5 @@
     };
   }
 
-  window.DeckApps.register({ id: 'note', name: 'Notes', desc: 'A board of sticky notes', icon: 'note', mat: 'document', color: 'var(--bot-2)', build: stickyNotes });
+  window.DeckApps.register({ id: 'note', name: 'Notes', desc: 'A board of sticky notes', icon: 'note', color: 'var(--bot-2)', build: stickyNotes });
 })();

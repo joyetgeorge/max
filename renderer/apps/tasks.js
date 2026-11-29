@@ -521,5 +521,5 @@
     };
   }
 
-  window.DeckApps.register({ id: 'tasks', name: 'Tasks', desc: 'Kanban board with due dates & reminders', icon: 'kanban', mat: 'todo', color: 'var(--bot-1)', build: tasksApp });
+  window.DeckApps.register({ id: 'tasks', name: 'Tasks', desc: 'Kanban board with due dates & reminders', icon: 'kanban', color: 'var(--bot-1)', build: tasksApp });
 })();
