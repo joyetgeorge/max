@@ -12,9 +12,12 @@ const f = {
   setup: $('#f-setup'),
   claudeCmd: $('#f-claude-cmd'),
   setupWrap: $('#f-setup-wrap'),
+  sub: $('.switch-row-sub'),
   error: $('#f-error'),
   submit: $('#f-submit'),
 };
+const WORKTREE_SUB = 'A new <code>deck/…</code> branch in <code>~/.max/worktrees</code>, so agents never share a checkout.';
+const SHARED_SUB = 'Runs in the repository’s own checkout, on that branch. Only one agent at a time.';
 
 function recentRepos() {
   const fromWs = S.workspaces.map((w) => w.repo);
@@ -47,6 +50,10 @@ async function openModal(preferRepo) {
   f.name.value = '';
   f.prompt.value = '';
   f.error.textContent = '';
+  $('#f-base-label').textContent = f.worktree.checked ? 'Base branch' : 'Branch (checked out in the repo)';
+  f.sub.innerHTML = f.worktree.checked ? WORKTREE_SUB : SHARED_SUB;
+  f.submit.textContent = f.worktree.checked ? 'Create worktree' : 'Create session';
+  f.setupWrap.classList.toggle('hidden', !f.worktree.checked);
   modal.classList.remove('hidden');
   const current = (typeof preferRepo === 'string' && preferRepo) || wsById(S.activeId)?.repo || repos[0];
   if (current) {
@@ -63,6 +70,8 @@ const closeModal = () => {
   focusActive();
 };
 
+$('#f-close').addEventListener('click', closeModal);
+
 $('#f-browse').addEventListener('click', async () => {
   const dir = await deck.pickRepo();
   if (dir) loadRepo(dir);
@@ -72,6 +81,8 @@ f.worktree.addEventListener('change', () => {
   f.setupWrap.classList.toggle('hidden', !f.worktree.checked);
   // Without a worktree the repo root itself is switched to this branch.
   $('#f-base-label').textContent = f.worktree.checked ? 'Base branch' : 'Branch (checked out in the repo)';
+  f.sub.innerHTML = f.worktree.checked ? WORKTREE_SUB : SHARED_SUB;
+  f.submit.textContent = f.worktree.checked ? 'Create worktree' : 'Create session';
 });
 $('#f-cancel').addEventListener('click', closeModal);
 modal.addEventListener('mousedown', (e) => e.target === modal && closeModal());

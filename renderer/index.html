@@ -67,46 +67,76 @@
     </div>
 
     <div id="modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
-      <form id="new-form" class="sheet">
-        <h2 id="modal-title">New worktree</h2>
-        <label>
-          <span>Repository</span>
-          <div class="row">
-            <select id="f-repo"></select>
-            <button type="button" id="f-browse">Browse…</button>
+      <form id="new-form" class="sheet new-session">
+        <header class="sheet-head">
+          <div>
+            <h2 id="modal-title">New worktree</h2>
+            <p>A fresh checkout for one agent and its own conversation.</p>
           </div>
-        </label>
-        <div class="row two">
-          <label>
-            <span id="f-base-label">Base branch</span>
-            <select id="f-base"></select>
+          <button type="button" class="sheet-x" id="f-close" title="Close (esc)" aria-label="Close">
+            <i class="ph ph-x" aria-hidden="true"></i>
+          </button>
+        </header>
+
+        <div class="sheet-body">
+          <div class="field">
+            <label for="f-repo">Repository</label>
+            <div class="field-row">
+              <span class="select-wrap"><select id="f-repo"></select></span>
+              <button type="button" id="f-browse" class="ghost-btn"><i class="ph ph-folder-open" aria-hidden="true"></i>Browse…</button>
+            </div>
+          </div>
+
+          <div class="field-grid">
+            <div class="field">
+              <label for="f-base" id="f-base-label">Base branch</label>
+              <span class="select-wrap"><select id="f-base"></select></span>
+            </div>
+            <div class="field">
+              <label for="f-name">Name <span class="opt">optional</span></label>
+              <input id="f-name" placeholder="Derived from the task" />
+            </div>
+          </div>
+
+          <label class="switch-row" for="f-worktree">
+            <input type="checkbox" id="f-worktree" checked />
+            <span class="switch-row-text">
+              <span class="switch-row-title">Isolated git worktree</span>
+              <span class="switch-row-sub">A new <code>deck/…</code> branch in <code>~/.max/worktrees</code>, so agents never share a checkout.</span>
+            </span>
           </label>
-          <label>
-            <span>Name <em>(optional)</em></span>
-            <input id="f-name" placeholder="Derived from the task" />
-          </label>
+
+          <div class="field">
+            <label for="f-prompt">Task <span class="opt">optional</span></label>
+            <textarea id="f-prompt" rows="3" placeholder="What should this agent work on? This becomes its first prompt."></textarea>
+          </div>
+
+          <details class="sheet-advanced">
+            <summary><i class="ph ph-caret-right" aria-hidden="true"></i>Advanced</summary>
+            <div class="sheet-advanced-body">
+              <div class="field" id="f-setup-wrap">
+                <label for="f-setup">Setup command</label>
+                <input id="f-setup" placeholder='cp "$DECK_ROOT_PATH/.env" . &amp;&amp; npm ci' spellcheck="false" />
+                <p class="hint">Runs once in the worktree’s shell, then opens a Shell tab. Remembered per repository.</p>
+              </div>
+              <div class="field">
+                <label for="f-claude-cmd">Claude command</label>
+                <input id="f-claude-cmd" placeholder="claude" spellcheck="false" />
+                <p class="hint">Replaces <code>claude</code> for this repository. Max appends its own arguments.</p>
+              </div>
+            </div>
+          </details>
+
+          <p id="f-error" class="error"></p>
         </div>
-        <label class="check">
-          <input type="checkbox" id="f-worktree" checked />
-          <span>Isolated git worktree on a new <code>deck/…</code> branch</span>
-        </label>
-        <label>
-          <span>Task <em>(optional, sent as the first prompt)</em></span>
-          <textarea id="f-prompt" rows="5" placeholder="e.g. Fix the double-booking bug in the reservation flow and add a test"></textarea>
-        </label>
-        <label id="f-setup-wrap">
-          <span>Setup command <em>(runs in the worktree’s shell, remembered per repo)</em></span>
-          <input id="f-setup" placeholder='e.g. cp "$DECK_ROOT_PATH/.env" . && npm ci' spellcheck="false" />
-        </label>
-        <label>
-          <span>Claude command <em>(replaces <code>claude</code>; its arguments are appended, remembered per repo)</em></span>
-          <input id="f-claude-cmd" placeholder="claude" spellcheck="false" />
-        </label>
-        <p id="f-error" class="error"></p>
-        <div class="actions">
-          <button type="button" id="f-cancel">Cancel</button>
-          <button type="submit" class="primary" id="f-submit">Create <kbd>⌘↵</kbd></button>
-        </div>
+
+        <footer class="sheet-foot">
+          <span class="sheet-foot-hint"><kbd>⌘↵</kbd> to create</span>
+          <div class="actions">
+            <button type="button" id="f-cancel">Cancel</button>
+            <button type="submit" class="primary" id="f-submit">Create worktree</button>
+          </div>
+        </footer>
       </form>
     </div>
 

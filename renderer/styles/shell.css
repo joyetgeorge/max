@@ -410,10 +410,194 @@ button.primary:disabled { opacity: 0.5; cursor: default; }
 .error { color: var(--del); margin: 0; min-height: 0; white-space: pre-wrap; font-size: 12px; }
 .error:empty { display: none; }
 
+/* ---------- New worktree sheet ---------- */
+.modal { backdrop-filter: blur(2px); animation: modal-fade 0.12s ease-out; }
+@keyframes modal-fade { from { opacity: 0; } }
+
+.sheet.new-session {
+  width: min(620px, calc(100vw - 40px));
+  max-height: min(88vh, 820px);
+  padding: 0;
+  gap: 0;
+  border-radius: 16px;
+  overflow: hidden;
+  animation: sheet-in 0.16s cubic-bezier(0.2, 0.9, 0.3, 1.05);
+}
+@keyframes sheet-in { from { opacity: 0; transform: translateY(10px) scale(0.99); } }
+
+.sheet-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 18px 22px 16px;
+  border-bottom: 1px solid var(--border);
+  flex: none;
+}
+.sheet-head h2 { margin: 0 0 3px; font-size: 15.5px; font-weight: 650; color: var(--text-strong); }
+.sheet-head p { margin: 0; font-size: 12px; color: var(--faint); }
+.sheet-x {
+  display: grid; place-items: center; width: 26px; height: 26px; flex: none; padding: 0;
+  border: 0; border-radius: 6px; background: none; color: var(--faint);
+}
+.sheet-x .ph { font-size: 13px; }
+.sheet-x:hover { color: var(--text); background: var(--bg-hover); }
+
+.sheet-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 22px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.new-session .field { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.new-session .field > label { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; gap: 6px; font-size: 12px; font-weight: 550; color: var(--text); }
+.new-session .opt { font-size: 11px; font-weight: 400; color: var(--faint); }
+.new-session .hint { margin: 1px 0 0; font-size: 11px; line-height: 1.45; color: var(--faint); }
+.new-session .hint code, .new-session .switch-row code { font-size: 10.5px; }
+
+.field-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+.field-row { display: flex; gap: 8px; }
+.field-row .select-wrap { flex: 1; min-width: 0; }
+
+.select-wrap { position: relative; display: flex; min-width: 0; }
+.select-wrap::after {
+  content: '';
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  width: 5px;
+  height: 5px;
+  margin-top: -4px;
+  border-right: 1.5px solid var(--faint);
+  border-bottom: 1.5px solid var(--faint);
+  transform: rotate(45deg);
+  pointer-events: none;
+}
+.new-session select { appearance: none; padding-right: 30px; }
+
+.new-session input:not([type='checkbox']), .new-session select, .new-session textarea {
+  width: 100%;
+  height: 34px;
+  padding: 0 11px;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: rgba(0, 0, 0, 0.22);
+  color: var(--text);
+  font-size: 12.5px;
+  outline: none;
+  transition: border-color 0.12s, box-shadow 0.12s;
+}
+.new-session textarea {
+  height: auto;
+  min-height: 88px;
+  max-height: 220px;
+  padding: 10px 11px;
+  line-height: 1.55;
+  resize: none;
+  field-sizing: content;
+}
+.new-session input:focus, .new-session select:focus, .new-session textarea:focus {
+  border-color: color-mix(in srgb, var(--accent) 70%, transparent);
+  box-shadow: 0 0 0 3px var(--accent-soft);
+}
+.new-session input::placeholder, .new-session textarea::placeholder { color: var(--faint); }
+
+.ghost-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 12px;
+  flex: none;
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  background: var(--bg-hover);
+  color: var(--text);
+  font-size: 12.5px;
+}
+.ghost-btn .ph { font-size: 13px; color: var(--dim); }
+.ghost-btn:hover { background: var(--bg-3); border-color: var(--border-strong); }
+
+.new-session label.switch-row {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border-soft);
+  border-radius: 10px;
+  background: var(--bg-hover);
+  cursor: pointer;
+}
+.new-session label.switch-row:hover { background: var(--bg-3); }
+.switch-row input[type='checkbox'] {
+  appearance: none;
+  position: relative;
+  width: 30px;
+  height: 18px;
+  margin: 1px 0 0;
+  flex: none;
+  border-radius: 999px;
+  background: var(--bg-3);
+  transition: background 0.15s;
+}
+.switch-row input[type='checkbox']::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition: transform 0.15s, background 0.15s;
+}
+.switch-row input[type='checkbox']:checked { background: var(--accent); }
+.switch-row input[type='checkbox']:checked::after { transform: translateX(12px); background: var(--accent-text); }
+.switch-row-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.switch-row-title { font-size: 12.5px; font-weight: 550; color: var(--text); }
+.switch-row-sub { font-size: 11.5px; line-height: 1.45; color: var(--faint); }
+
+.sheet-advanced { border-top: 1px solid var(--border); padding-top: 2px; }
+.sheet-advanced summary {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  width: fit-content;
+  list-style: none;
+  font-size: 12px;
+  color: var(--dim);
+  cursor: pointer;
+  user-select: none;
+}
+.sheet-advanced summary::-webkit-details-marker { display: none; }
+.sheet-advanced summary .ph { font-size: 11px; transition: transform 0.12s; }
+.sheet-advanced[open] summary .ph { transform: rotate(90deg); }
+.sheet-advanced summary:hover { color: var(--text); }
+.sheet-advanced-body { display: flex; flex-direction: column; gap: 14px; padding: 8px 0 2px; }
+
+.sheet-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 22px;
+  border-top: 1px solid var(--border);
+  background: rgba(0, 0, 0, 0.14);
+  flex: none;
+}
+.sheet-foot-hint { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--faint); }
+.sheet-foot .actions button:not(.primary) { height: 30px; padding: 0 14px; }
+.sheet-foot .primary { height: 30px; padding: 0 16px; }
+
+
 /* ---------- Phosphor icons ---------- */
 .ph { font-size: 15px; line-height: 1; flex: none; }
-.ws-close { display: inline-grid; place-items: center; }
-.ws-close .ph { font-size: 12px; }
 .logo .ph { font-size: inherit; }
 .rv-icon .ph { font-size: 15px; }
 .rv-icon.sm .ph { font-size: 13px; }
