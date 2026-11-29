@@ -1,9 +1,9 @@
 // The app's theme: one constant object, used by the main process (window background,
 // translucency, blur, light/dark) and sent to the renderer, where renderer/lib/theme.js turns it
-// into CSS variables, terminal options and the editor theme. Edit the values here to restyle Max.
+// into CSS variables, terminal options and the editor theme. Edit the values here to restyle Pino.
 //
 // Colours come in two schemes, picked in Settings → Appearance:
-//   green   — Max's original teal surfaces, mint accent and muted ANSI palette (the default)
+//   green   — Pino's original teal surfaces, mint accent and muted ANSI palette (the default)
 //   neutral — near-black, neutral greys and a slightly cooler mint
 // Everything else (fonts, padding, opacity) is shared. The top-level colour fields are the default
 // scheme, so the main process (window background, vibrancy) can read them synchronously.

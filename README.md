@@ -1,10 +1,10 @@
-# Max
+# Pino
 
-Max is a macOS app for running several coding agents at the same time.
+Pino is a macOS app for running several coding agents at the same time.
 
 Each task gets its own workspace with its own git worktree, its own agent and its own tabs. You move between workspaces the way you move between browser tabs, and the sidebar shows which agents are busy, which need you and which have finished.
 
-![The Max window, with repositories and sessions on the left and a file open on the right](docs/screenshots/app.png)
+![The Pino window, with repositories and sessions on the left and a file open on the right](docs/screenshots/app.png)
 
 ## What it does
 
@@ -13,20 +13,20 @@ Each task gets its own workspace with its own git worktree, its own agent and it
 - **Tabs for everything.** The agent, extra shells, a review of the changes, a file browser with an editor and Markdown preview, and a few small tools.
 - **Claude Code or OpenCode.** Pick the agent in Settings.
 - **Keyboard shortcuts.** Most actions have one, and ⌘K lists the rest.
-- **No account, no telemetry.** Max talks to your agent and to git, nothing else.
+- **No account, no telemetry.** Pino talks to your agent and to git, nothing else.
 
 ## Install
 
-1. Download `Max-0.1.0-arm64.dmg` from [Releases](https://github.com/joyetgeorge/max/releases/latest).
-2. Open the disk image and drag **Max** into your Applications folder.
-3. The first time you open Max, right-click it and choose **Open**. The app is signed locally rather than notarized, so macOS asks once.
+1. Download `Pino-<version>-arm64.dmg` from [Releases](https://github.com/joyetgeorge/max/releases/latest).
+2. Open the disk image and drag **Pino** into your Applications folder.
+3. The first time you open Pino, right-click it and choose **Open**. The app is signed locally rather than notarized, so macOS asks once.
 
 **Requirements:** an Apple-silicon Mac, `git`, and [Claude Code](https://claude.com/claude-code) or [OpenCode](https://opencode.ai) installed and signed in.
 
 ## Getting started
 
-1. Press **⌘N**, or click the folder-plus button next to **Repositories**.
-2. Pick a repository, describe the task, then press **Create worktree**. Max makes the branch and worktree for you and starts the agent.
+1. Press **⌘N**, click **Choose folder…** on the welcome screen, or pick a repository it already lists (recent ones, plus git repos found in `~/Developer`, `~/Projects`, `~/Code`, `~/src` and `~/Documents/GitHub`).
+2. Pick a repository, describe the task, then press **Create worktree**. Pino makes the branch and worktree for you and starts the agent.
 3. Work elsewhere while it runs. A green, pulsing dot means it is busy. An amber dot means it needs your input.
 4. When it is done, open the workspace and use the **Review** tab to read the changes, or open a shell to commit and push.
 
@@ -64,7 +64,7 @@ Press ⌘N or click the folder-plus button. Type the task, and it becomes the ag
 
 ## Settings
 
-Press **⌘,** to open Settings. Choose Claude Code or OpenCode, pick a colour scheme and accent, change the interface scale, or adjust the terminal font and cursor. Changes apply as you make them. **General → Toolbar** picks which apps get a shortcut icon in the workspace toolbar.
+Press **⌘,** to open Settings. Choose Claude Code or OpenCode, pick a colour scheme and accent, change the interface scale, or adjust the terminal font and cursor. Changes apply as you make them. **Appearance → App icon** picks one of the bundled icons for the Dock and the empty screen. **General → Toolbar** picks which apps get a shortcut icon in the workspace toolbar. **General → Reset app** deletes every workspace, saved item and preference, then restarts from scratch.
 
 ![Settings, General](docs/screenshots/settings-general.png)
 
@@ -72,7 +72,7 @@ Press **⌘,** to open Settings. Choose Claude Code or OpenCode, pick a colour s
 
 ## Command menu
 
-**⌘K** opens a list of everything Max can do: open a tool, jump to a session, review changes, or restart an agent.
+**⌘K** opens a list of everything Pino can do: open a tool, jump to a session, review changes, or restart an agent.
 
 ![The command menu](docs/screenshots/command-menu.png)
 
@@ -105,16 +105,16 @@ Double-click a session to rename it, or drag it to reorder it inside its reposit
 
 ## Good to know
 
-- Closing a tab does not stop the agent. It keeps working in the background, and quitting Max stops it.
+- Closing a tab does not stop the agent. It keeps working in the background, and quitting Pino stops it.
 - Worktrees are created under `~/.max/worktrees`, one per workspace, on a `deck/...` branch.
-- Sessions, tabs and settings live in `~/Library/Application Support/max`. Delete that folder to start over.
-- Run one copy of Max at a time. The installed app and a copy run from source share the same data.
-- Max is built for macOS on Apple silicon and is not notarized.
+- Sessions, tabs and settings live in `~/Library/Application Support/max`. Both folders keep their old names so work from before the rename carries over. Delete the support folder to start over.
+- Run one copy of Pino at a time. The installed app and a copy run from source share the same data.
+- Pino is built for macOS on Apple silicon and is not notarized.
 
 ## Run from source
 
 ```bash
 npm install   # also rebuilds the terminal engine for Electron
-npm start     # run Max from source
-npm run dist  # build dist/Max-<version>-arm64.dmg
+npm start     # run Pino from source
+npm run dist  # build dist/Pino-<version>-arm64.dmg
 ```

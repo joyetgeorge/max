@@ -263,7 +263,7 @@
     const dark = 0.2126 * r + 0.7152 * g + 0.0722 * b < 128;
     const sel = v('--selection');
     const rule = (token, n, fontStyle) => ({ token, foreground: fg(n), ...(fontStyle ? { fontStyle } : {}) });
-    m.editor.defineTheme('max', {
+    m.editor.defineTheme('pino', {
       base: dark ? 'vs-dark' : 'vs',
       inherit: true,
       rules: [
@@ -324,7 +324,7 @@
         'scrollbarSlider.activeBackground': `#${fg('--text')}44`,
       },
     });
-    m.editor.setTheme('max');
+    m.editor.setTheme('pino');
   }
 
   // ---------- language for a file ----------
@@ -1009,7 +1009,7 @@
       const cs = getComputedStyle(document.documentElement);
       this.editor = m.editor.create(this.editorHost, {
         model: null,
-        theme: 'max',
+        theme: 'pino',
         automaticLayout: true,
         fontFamily: cs.getPropertyValue('--mono').trim(),
         fontSize: parseFloat(cs.getPropertyValue('--mono-size')) || 13,
@@ -1028,7 +1028,7 @@
         linkedEditing: true,
       });
       this.editor.addAction({
-        id: 'max.toggleWrap',
+        id: 'pino.toggleWrap',
         label: 'View: Toggle Word Wrap',
         keybindings: [m.KeyMod.Alt | m.KeyCode.KeyZ],
         run: () => this.toggleWrap(),

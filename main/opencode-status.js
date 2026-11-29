@@ -8,7 +8,7 @@ const path = require('path');
 // server, not here. Plain JS, no template literals — this file itself is a template.
 const PLUGIN_SOURCE = `import { Plugin } from "@opencode/plugin"
 
-const base = process.env.MAX_OPENCODE_HOOK
+const base = process.env.PINO_OPENCODE_HOOK
 
 function post(event, data) {
   if (!base) return
@@ -20,7 +20,7 @@ function post(event, data) {
 }
 
 export default Plugin.define({
-  id: "max.status",
+  id: "pino.status",
   async setup(ctx) {
     if (!base) return
     const controller = new AbortController()

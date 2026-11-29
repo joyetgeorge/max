@@ -6,7 +6,7 @@
       http-equiv="Content-Security-Policy"
       content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' data:"
     />
-    <title>Max</title>
+    <title>Pino</title>
     <link rel="stylesheet" href="../node_modules/@xterm/xterm/css/xterm.css" />
     <link rel="stylesheet" href="../node_modules/@phosphor-icons/web/src/regular/style.css" />
     <link rel="stylesheet" href="styles/shell.css" />
@@ -45,11 +45,13 @@
       <main id="main">
         <div id="empty" class="empty hidden">
           <div class="drag titlebar"></div>
-          <div class="empty-inner">
-            <img class="logo" src="assets/logo.png" alt="" width="88" height="88" />
-            <h1>Max</h1>
-            <p>Run several Claude Code agents side by side, each in its own git worktree.</p>
-            <button id="btn-new-empty" class="primary">Open a repository <kbd>⌘N</kbd></button>
+          <div class="welcome">
+            <h1>Open a repository</h1>
+            <p class="welcome-lede">Pick a folder, or a recent repository.</p>
+            <div class="welcome-actions">
+              <button id="btn-new-empty" class="primary">Choose folder…</button>
+            </div>
+            <ul id="welcome-repos"></ul>
           </div>
         </div>
         <div id="views"></div>
@@ -114,7 +116,7 @@
               <div class="field">
                 <label for="f-claude-cmd">Claude command</label>
                 <input id="f-claude-cmd" placeholder="claude" spellcheck="false" />
-                <p class="hint">Replaces <code>claude</code> for this repository. Max appends its own arguments.</p>
+                <p class="hint">Replaces <code>claude</code> for this repository. Pino appends its own arguments.</p>
               </div>
             </div>
           </details>

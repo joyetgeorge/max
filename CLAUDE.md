@@ -4,15 +4,15 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-Max (repo name `max`) is a macOS Electron app for running several Claude Code agents side by side. Each **workspace** is one `claude` process in a real PTY, usually in its own git worktree, with browser-style **tabs** (Claude, shells, Review, Files, apps). See README.md for user-facing features and shortcuts.
+Pino (repo name `max`) is a macOS Electron app for running several Claude Code agents side by side. Each **workspace** is one `claude` process in a real PTY, usually in its own git worktree, with browser-style **tabs** (Claude, shells, Review, Files, apps). See README.md for user-facing features and shortcuts.
 
 ## Commands
 
 ```bash
 npm install        # also rebuilds node-pty for Electron (postinstall)
 npm start          # run the app from source (electron .)
-npm run dist       # production build → dist/Max-<version>-arm64.dmg + .zip
-npm run dist:dir   # just dist/mac-arm64/Max.app (faster)
+npm run dist       # production build → dist/Pino-<version>-arm64.dmg + .zip
+npm run dist:dir   # just dist/mac-arm64/Pino.app (faster)
 node --check <file>  # there is no linter/bundler/test runner; syntax-check edited JS
 ```
 
@@ -28,11 +28,11 @@ npx electron . 2>&1 | grep SMOKE
 
 ## Architecture
 
-**Main process** (`main/`, CommonJS; entry `main/index.js`) owns everything stateful: `state.json` (workspaces, repos), PTYs (`node-pty`, keyed `` `${wsId}:${kind}` `` — `claude`, `shell`, `shell-2`…), git/worktrees, notifications, and a token-protected localhost HTTP server that agent hooks POST to. Each workspace's `claude` is launched with `--settings <hooks/<wsId>.json>` whose hooks `curl` that server; `index.js` turns hook events into the status shown in the sidebar (`setStatus` → `ws:status`). OpenCode posts the same event names through a generated plugin (see `opencode-status.js`). The workspace's Claude command can be overridden per repo (e.g. a launcher script); Max's own args are appended to it.
+**Main process** (`main/`, CommonJS; entry `main/index.js`) owns everything stateful: `state.json` (workspaces, repos), PTYs (`node-pty`, keyed `` `${wsId}:${kind}` `` — `claude`, `shell`, `shell-2`…), git/worktrees, notifications, and a token-protected localhost HTTP server that agent hooks POST to. Each workspace's `claude` is launched with `--settings <hooks/<wsId>.json>` whose hooks `curl` that server; `index.js` turns hook events into the status shown in the sidebar (`setStatus` → `ws:status`). OpenCode posts the same event names through a generated plugin (see `opencode-status.js`). The workspace's Claude command can be overridden per repo (e.g. a launcher script); Pino's own args are appended to it.
 
 `index.js` keeps the app lifecycle, window, workspaces, PTYs and the IPC handlers (`registerIpc`; `handleWs` passes the workspace instead of its id). The agent tab runs `claude` or `opencode` — `state.settings.agent` (Settings → General) decides at spawn time. OpenCode runs with `--standalone` so its private server loads the generated status plugin from `OPENCODE_CONFIG_CONTENT` (the shared background service ignores it); its events map onto the Claude hook pipeline. The rest is one module per concern:
 - `state.js` — `createStore()`: loads `state.json`, saves it atomically with rolling backups
-- `hooks.js` — the hook server, the per-workspace settings files (`EVENTS` lists the Claude Code events Max subscribes to), and `url(wsId)` for the OpenCode plugin
+- `hooks.js` — the hook server, the per-workspace settings files (`EVENTS` lists the Claude Code events Pino subscribes to), and `url(wsId)` for the OpenCode plugin
 - `opencode-status.js` — writes the generated OpenCode plugin that forwards session/tool/permission events to the hook server
 - `git.js` — git for a workspace: branch + diff stat, changed files, file diff, discard, status letters
 - `files.js` — the Files tab: folder listing, ⌘P file list, read, save
@@ -62,7 +62,7 @@ Per-workspace view = `views.get(wsId)` with `v.tabs`; tab layouts persist in `lo
 ## Things that bite
 
 - **⌘R reloads only the renderer.** Changes to anything in `main/` need a full restart of the app.
-- **One copy per data folder.** The installed Max and `npm start` share `~/Library/Application Support/max` (via `app.setPath('userData')`). A second launch quits immediately and hands over through `requestSingleInstanceLock`; the running copy asks whether to switch. Two copies writing at once is what used to corrupt `state.json` — it is now written atomically with rolling backups in `state-backups/`, and an unreadable file falls back to the newest backup. Keep the store in `main/state.js` the only writer.
+- **One copy per data folder.** The installed Pino and `npm start` share `~/Library/Application Support/max` (via `app.setPath('userData')`). A second launch quits immediately and hands over through `requestSingleInstanceLock`; the running copy asks whether to switch. Two copies writing at once is what used to corrupt `state.json` — it is now written atomically with rolling backups in `state-backups/`, and an unreadable file falls back to the newest backup. Keep the store in `main/state.js` the only writer.
 - **CSP** in `index.html` is strict (`script-src 'self'`, no `unsafe-eval`): runtime code generation (e.g. JavaScript query languages) is blocked; fonts/images need `data:` allowances.
 - Worktrees live in `~/.max/worktrees/<repo>/<slug>` on `deck/<slug>` branches; the slug ends with the workspace id's first 4 characters (used to re-adopt orphaned worktrees on startup).
 - Packaged builds are ad-hoc signed and not notarized, arm64 only.

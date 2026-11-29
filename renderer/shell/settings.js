@@ -18,6 +18,7 @@ const AppSettings = (() => {
   const DEFAULTS = {
     scheme: 'green', // green | neutral
     accent: 'theme', // theme | green | mint | sky | violet | amber | rose
+    icon: 'forest', // app-icons/<id>.png
     zoom: 100,
     terminalFontSize: 0, // 0 → the theme's size
     cursorShape: '', // '' → the theme's cursor
@@ -55,6 +56,16 @@ const AppSettings = (() => {
     ['Settings', ['⌘', ',']],
   ];
 
+  const ICON_IDS = ['forest', 'ink', 'sage', 'mono'];
+  const ICONS = [
+    { id: 'forest', name: 'Forest' },
+    { id: 'ink', name: 'Ink' },
+    { id: 'sage', name: 'Sage' },
+    { id: 'mono', name: 'Mono' },
+  ];
+  const iconId = (id) => (ICON_IDS.includes(id) ? id : ICON_IDS[0]);
+  const iconSrc = (id) => `assets/app-icons/${iconId(id)}-512.png`;
+
   let prefs = { ...DEFAULTS, ...store.json(KEY, {}) };
   let root = null;
   let section = 'general';
@@ -83,11 +94,22 @@ const AppSettings = (() => {
     }
   }
 
+  // The Dock icon follows the choice; the main process keeps it for the next launch too.
+  let appliedIcon = null;
+  function applyIcon() {
+    const id = iconId(prefs.icon);
+    if (id === appliedIcon) return;
+    appliedIcon = id;
+    deck.setAppIcon?.(id);
+    deck.setSetting?.('icon', id)?.catch?.(() => {});
+  }
+
   function apply() {
     AppTheme.restyle({ scheme: prefs.scheme, accent: accentHex() });
     document.body.classList.toggle('no-motion', !!prefs.reduceMotion);
     deck.setZoom?.((prefs.zoom || 100) / 100);
     applyTerminals();
+    applyIcon();
   }
 
   function set(k, v) {
@@ -114,6 +136,14 @@ const AppSettings = (() => {
     save();
     apply();
     render();
+  }
+  // Wipes state.json, the saved app data and the preferences in the main process, then restarts.
+  async function resetApp() {
+    try {
+      await deck.resetApp();
+    } catch {
+      /* the app is restarting */
+    }
   }
 
   // ---------- controls ----------
@@ -158,6 +188,25 @@ const AppSettings = (() => {
       h('button', { class: 's-step-btn', title: 'Smaller', disabled: value <= min, onclick: () => onChange(value - step) }, icon('minus')),
       h('span', { class: 's-step-v' }, format(value)),
       h('button', { class: 's-step-btn', title: 'Larger', disabled: value >= max, onclick: () => onChange(value + step) }, icon('plus')),
+    );
+  }
+  function iconPicker(value, onChange) {
+    const current = iconId(value);
+    return h(
+      'div',
+      { class: 's-icons', role: 'group', 'aria-label': 'App icon' },
+      ICONS.map((c) =>
+        h(
+          'button',
+          {
+            class: `s-icon${c.id === current ? ' on' : ''}`,
+            title: c.name,
+            'aria-label': c.name,
+            onclick: () => onChange(c.id),
+          },
+          h('img', { src: iconSrc(c.id), alt: '', width: '34', height: '34' }),
+        ),
+      ),
     );
   }
   function swatches(value, onChange) {
@@ -230,17 +279,29 @@ const AppSettings = (() => {
         ),
         row('Reset all settings', 'Every preference on this page goes back to its default.', button('Reset all', resetAll, 'danger')),
       ),
+      sectionCard(
+        'Reset',
+        row(
+          'Reset app',
+          'Delete every workspace, repository, saved item and preference, then restart from scratch. Worktrees on disk are kept unless you tick the box in the confirmation.',
+          button('Reset app…', resetApp, 'danger'),
+        ),
+      ),
     ],
     appearance: () => [
+      sectionCard(
+        'App',
+        row('App icon', 'Used in the Dock, on the empty screen and here.', iconPicker(get('icon'), (v) => set('icon', v))),
+      ),
       sectionCard(
         'Theme',
         row(
           'Colour scheme',
-          'Max Green keeps the original teal surfaces and palette; Neutral black is the quieter grey one.',
+          'Pino Green keeps the original teal surfaces and palette; Neutral black is the quieter grey one.',
           select(
             get('scheme'),
             [
-              ['green', 'Max Green'],
+              ['green', 'Pino Green'],
               ['neutral', 'Neutral black'],
             ],
             (v) => set('scheme', v),
@@ -311,7 +372,7 @@ const AppSettings = (() => {
         'Agent notifications',
         row(
           'Desktop notifications',
-          'Max notifies you when an agent finishes or needs input, and when a task falls due. macOS decides how they appear.',
+          'Pino notifies you when an agent finishes or needs input, and when a task falls due. macOS decides how they appear.',
           button('Open System Settings', () => deck.openExternal('x-apple.systempreferences:com.apple.preference.notifications')),
         ),
         h('div', { class: 's-note' }, 'Notifications are silent while the window is focused on the agent that sent them, so you only see the ones that need you.'),
@@ -333,8 +394,8 @@ const AppSettings = (() => {
         h(
           'div',
           { class: 's-about-mark' },
-          h('img', { src: 'assets/logo.png', alt: '', width: '52', height: '52' }),
-          h('div', {}, h('div', { class: 's-about-name' }, 'Max'), h('div', { class: 's-about-sub' }, 'Several Claude Code agents, side by side.')),
+          h('img', { src: iconSrc(get('icon')), alt: '', width: '52', height: '52' }),
+          h('div', {}, h('div', { class: 's-about-name' }, 'Pino'), h('div', { class: 's-about-sub' }, 'Several Claude Code agents, side by side.')),
         ),
         h(
           'div',
@@ -364,7 +425,7 @@ const AppSettings = (() => {
           ? h('button', { class: `settings-nav-item${s.id === section ? ' on' : ''}`, onclick: () => { section = s.id; render(); } }, icon(s.icon), s.name)
           : h('div', { class: 'settings-nav-gap' }),
       ),
-      h('div', { class: 'settings-nav-foot' }, `Max ${deck.version || ''}`.trim()),
+      h('div', { class: 'settings-nav-foot' }, `Pino ${deck.version || ''}`.trim()),
     );
   }
 
@@ -373,9 +434,9 @@ const AppSettings = (() => {
     const meta = {
       general: ['General', 'How worktrees and the window behave.'],
       appearance: ['Appearance', 'Customize the theme and how the interface reads.'],
-      terminal: ['Terminal', 'Text and cursor for every terminal in Max.'],
-      notifications: ['Notifications', 'What Max tells you about, and when.'],
-      shortcuts: ['Shortcuts', 'Everything Max can do from the keyboard.'],
+      terminal: ['Terminal', 'Text and cursor for every terminal in Pino.'],
+      notifications: ['Notifications', 'What Pino tells you about, and when.'],
+      shortcuts: ['Shortcuts', 'Everything Pino can do from the keyboard.'],
       about: ['About', 'Version and build information.'],
     }[section] || ['Settings', ''];
     const body = h(

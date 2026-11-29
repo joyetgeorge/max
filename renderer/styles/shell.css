@@ -371,17 +371,25 @@ body.ctrl-held .wtab-close { visibility: hidden !important; }
 }
 .wtab.drop-before::before { left: -2px; }
 .wtab.drop-after::after { right: -2px; }
-/* The Claude tab's spark breathes while the agent works. */
-.wtab.claude.st-running .claude-icon { animation: claude-pulse 1.1s ease-in-out infinite; }
+/* The tab icon fades while the agent is dormant or gone. */
 .wtab.claude.st-dormant .claude-icon, .wtab.claude.st-exited .claude-icon { opacity: 0.5; }
-@keyframes claude-pulse { 0%, 100% { transform: scale(0.7); } 50% { transform: scale(1.1); } }
 
-/* empty state */
-.empty { position: absolute; inset: 0; display: flex; flex-direction: column; background: var(--bg); }
-.empty-inner { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; text-align: center; }
-.empty .logo { width: 76px; height: 76px; border-radius: 18px; box-shadow: var(--shadow-md); margin-bottom: 4px; }
-.empty h1 { margin: 0; font-size: 22px; font-weight: 650; color: var(--text-strong); }
-.empty p { margin: 0 0 12px; color: var(--dim); max-width: 380px; }
+/* welcome screen (no worktrees) */
+.empty { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; background: var(--bg); }
+.welcome { width: 100%; max-width: 440px; margin: auto; padding: 32px 28px; }
+.welcome h1 { margin: 0; font-size: 24px; font-weight: 650; letter-spacing: -0.012em; color: var(--text-strong); }
+.welcome-lede { margin: 6px 0 0; font-size: 13px; line-height: 1.5; color: var(--dim); }
+.welcome-actions { margin-top: 18px; }
+.welcome-actions .primary { height: 32px; padding: 0 14px; font-size: 12.5px; }
+#welcome-repos { display: flex; flex-direction: column; gap: 1px; margin: 22px 0 0; padding: 0; list-style: none; }
+.welcome-repo {
+  display: flex; align-items: center; gap: 9px; width: 100%; padding: 7px 9px; margin-left: -9px;
+  border: 0; border-radius: 7px; background: none; color: var(--text); text-align: left;
+}
+.welcome-repo:hover, .welcome-repo:focus-visible { background: var(--bg-hover); outline: none; }
+.welcome-repo > .ph { font-size: 14px; color: var(--faint); }
+.welcome-repo .w-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 550; }
+.welcome-repo .w-path { margin-left: auto; flex: none; font-size: 11.5px; color: var(--faint); }
 
 button.primary {
   background: var(--accent); color: var(--accent-text); border: 0; border-radius: 8px; padding: 7px 14px; font-weight: 650;
@@ -716,5 +724,5 @@ body.sidebar-hidden #sidebar-sash { display: none; }
 body.no-motion *, body.no-motion *::before, body.no-motion *::after { animation: none !important; transition: none !important; }
 
 @media (prefers-reduced-motion: reduce) {
-  .ws-dot.s-running, .wtab.claude.st-running .claude-icon { animation: none; }
+  .ws-dot.s-running { animation: none; }
 }

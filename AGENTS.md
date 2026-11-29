@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Max: macOS-only Electron app (arm64) that runs several `claude` agents side by side. A **workspace** = one `claude` process in a real PTY (`node-pty`), usually in its own git worktree, with browser-style tabs. No bundler, no modules, no test suite, no linter. `CLAUDE.md` holds the longer architecture write-up — update it too when structure changes.
+Pino: macOS-only Electron app (arm64) that runs several `claude` agents side by side. A **workspace** = one `claude` process in a real PTY (`node-pty`), usually in its own git worktree, with browser-style tabs. No bundler, no modules, no test suite, no linter. `CLAUDE.md` holds the longer architecture write-up — update it too when structure changes.
 
 ## Commands
 
@@ -8,8 +8,8 @@ Max: macOS-only Electron app (arm64) that runs several `claude` agents side by s
 npm install          # runs postinstall: electron-rebuild -f -w node-pty (needed after Electron bumps)
 npm start            # run from source (electron .)
 node --check <file>  # the only "lint": syntax-check every JS file you edit
-npm run dist         # → dist/Max-<version>-arm64.dmg + .zip
-npm run dist:dir     # → dist/mac-arm64/Max.app only (faster)
+npm run dist         # → dist/Pino-<version>-arm64.dmg + .zip
+npm run dist:dir     # → dist/mac-arm64/Pino.app only (faster)
 ```
 
 **Smoke test — the only automated check.** `main/index.js` has an env-driven mode; always use a throwaway data dir so real workspaces are never touched:
@@ -37,12 +37,12 @@ npx electron . 2>&1 | grep SMOKE
 ## Gotchas
 
 - **⌘R reloads the renderer only.** Anything in `main/` needs a full app restart.
-- The installed Max and `npm start` share `~/Library/Application Support/max/state.json`; a second copy hands over via `requestSingleInstanceLock`. Never let two copies write state.
+- The installed Pino and `npm start` share `~/Library/Application Support/max/state.json`; a second copy hands over via `requestSingleInstanceLock`. Never let two copies write state.
 - **Strict CSP** in `index.html` (`script-src 'self'`, no `unsafe-eval`): no runtime code generation. Monaco is loaded lazily through its AMD loader from `node_modules/monaco-editor/min/vs`. Paths in `index.html` are relative to `index.html`; those in stylesheets to the stylesheet.
 - Worktrees live at `~/.max/worktrees/<repo>/<slug>` on `deck/<slug>` branches; the slug is suffixed with the workspace id's first 4 chars, which is how orphaned worktrees are re-adopted on startup.
 - Theme single source of truth is `main/app-theme.js` (fonts, two colour schemes, ANSI palette, opacity, blur) → `renderer/lib/theme.js` → CSS variables. Never hard-code colours; runtime overrides from Settings (⌘,) live in `deck.settings` and win over the theme.
 - Git diff scopes: `uncommitted` diffs against `HEAD`; any other scope diffs against the merge-base with the workspace's base branch.
-- Agent status comes from Claude Code hooks (`EVENTS` in `main/hooks.js`): per-workspace settings files in `<userData>/hooks/<wsId>.json` are passed to `claude` via `--settings`; they POST to the app's HTTP server. A repo can override the command (`claudeCommand`), with Max's own args appended.
+- Agent status comes from Claude Code hooks (`EVENTS` in `main/hooks.js`): per-workspace settings files in `<userData>/hooks/<wsId>.json` are passed to `claude` via `--settings`; they POST to the app's HTTP server. A repo can override the command (`claudeCommand`), with Pino's own args appended.
 - Renderer persistence is `localStorage` via `Kit.store`: `deck.tabs.<wsId>` for tab layouts, `deck.app.*` for app data, `deck.<pref>` for shell prefs.
 - Packaged builds are ad-hoc signed (`identity: "-"`), not notarized, arm64 only.
 - `README.md` is the user-facing feature/shortcut reference; keep it current when adding shortcuts or apps.

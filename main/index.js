@@ -1,4 +1,4 @@
-// Max — main process: the app's lifecycle and window, workspaces and their PTYs (claude + shells),
+// Pino — main process: the app's lifecycle and window, workspaces and their PTYs (claude + shells),
 // status from Claude Code's hooks, and the IPC the renderer calls (see preload.js).
 // The rest of the main process lives in the modules required below.
 const { app, BrowserWindow, ipcMain, dialog, Notification, shell, Menu, nativeTheme } = require('electron');
@@ -20,23 +20,23 @@ const Files = require('./files');
 const icons = require('./icons');
 const { escapeRe, sh, slugify, insideCwd, kill } = require('./util');
 
-app.setName('Max');
-// State (workspaces, localStorage) predates the rename: keep it in the original
-// "max" folder so existing workspaces carry over.
+app.setName('Pino');
+// State (workspaces, localStorage) predates the rename to Pino: keep it in the
+// original "max" folder so existing workspaces carry over.
 // DECK_USER_DATA isolates state (used by the smoke test).
 app.setPath('userData', process.env.DECK_USER_DATA || path.join(app.getPath('appData'), 'max'));
 const DATA_DIR = app.getPath('userData');
 
-// One Max per data folder. Two copies on the same folder (e.g. the installed app and `npm start`)
+// One Pino per data folder. Two copies on the same folder (e.g. the installed app and `npm start`)
 // silently lose data: the second can't lock Chromium's storage, so everything it saves (notes,
 // tabs, app contents) lives only in memory, and both overwrite each other's state.json.
 // Locked per userData dir, so DECK_USER_DATA (the smoke test) runs alongside.
 //
 // A second launch always quits at once and hands over to the running copy. If it's the *other*
-// kind (installed Max vs the dev copy), the running copy asks whether to keep itself or switch:
+// kind (installed Pino vs the dev copy), the running copy asks whether to keep itself or switch:
 // switching quits it cleanly (state saved, Chromium storage flushed) and starts the other.
-const KIND = app.isPackaged ? 'max' : 'dev';
-const KIND_NAME = { max: 'the installed Max', dev: 'the dev copy (npm start)' };
+const KIND = app.isPackaged ? 'pino' : 'dev';
+const KIND_NAME = { pino: 'the installed Pino', dev: 'the dev copy (npm start)' };
 const gotInstanceLock = app.requestSingleInstanceLock({ kind: KIND });
 if (!gotInstanceLock) app.quit();
 let relaunchOther = null; // { exe, args, cwd } to start once we've quit
@@ -49,7 +49,7 @@ app.on('second-instance', async (_e, argv, cwd, data) => {
   if (!other || other === KIND) return;
   const opts = {
     type: 'question',
-    buttons: [`Keep ${KIND === 'max' ? 'Max' : 'the dev copy'}`, `Switch to ${other === 'max' ? 'Max' : 'the dev copy'}`],
+    buttons: [`Keep ${KIND === 'pino' ? 'Pino' : 'the dev copy'}`, `Switch to ${other === 'pino' ? 'Pino' : 'the dev copy'}`],
     defaultId: 0,
     cancelId: 0,
     message: `You opened ${KIND_NAME[other]}, but ${KIND_NAME[KIND]} is running`,
@@ -69,7 +69,12 @@ app.on('will-quit', () => {
 });
 
 const ROOT = path.join(__dirname, '..');
-const APP_ICON = path.join(ROOT, 'renderer', 'assets', 'icon.png');
+// Settings → Appearance → App icon: the Dock and notification icon. state.settings.icon remembers
+// the choice between launches.
+const ICON_DIR = path.join(ROOT, 'renderer', 'assets', 'app-icons');
+const ICON_IDS = ['forest', 'ink', 'sage', 'mono'];
+const iconPath = (id) => path.join(ICON_DIR, `${ICON_IDS.includes(id) ? id : ICON_IDS[0]}.png`);
+let APP_ICON = iconPath(); // replaced with the saved choice once state is loaded
 const WORKTREE_ROOT = path.join(os.homedir(), '.max', 'worktrees');
 const USER_SHELL = process.env.SHELL || '/bin/zsh';
 
@@ -79,6 +84,7 @@ let win = null;
 // Persisted (state.json, see state.js). The copy that hands over on launch never writes.
 const store = createStore(DATA_DIR, { readOnly: !gotInstanceLock });
 const { state, save } = store;
+APP_ICON = iconPath(state.settings?.icon);
 const findWs = (id) => state.workspaces.find((w) => w.id === id);
 const patchRepo = (root, patch) => (state.repos[root] = { ...state.repos[root], ...patch });
 // The name shown for a workspace: Claude's topic while it is auto-named, else the name you gave it.
@@ -253,7 +259,7 @@ function handleHook(wsId, event, p) {
 
 // ---------- notifications ----------
 const liveNotifications = new Set(); // keep a reference, or the click handler can be garbage-collected
-// Clicking a notification brings Max forward, then runs onClick.
+// Clicking a notification brings Pino forward, then runs onClick.
 function showNotification(title, body, onClick) {
   if (!Notification.isSupported()) return;
   const n = new Notification({ title, body, silent: false, icon: APP_ICON });
@@ -335,7 +341,7 @@ function spawnTerm(wsId, kind, cols, rows) {
     kind === 'claude' && agent === 'opencode'
       ? {
           OPENCODE_CONFIG_CONTENT: JSON.stringify({ plugins: [ensureOpenCodePlugin()] }),
-          MAX_OPENCODE_HOOK: hookServer.url(wsId),
+          PINO_OPENCODE_HOOK: hookServer.url(wsId),
         }
       : {};
   const p = pty.spawn(USER_SHELL, args, {
@@ -348,7 +354,7 @@ function spawnTerm(wsId, kind, cols, rows) {
       ...agentEnv,
       TERM: 'xterm-256color',
       COLORTERM: 'truecolor',
-      TERM_PROGRAM: 'max',
+      TERM_PROGRAM: 'pino',
       DECK_WORKSPACE: ws.name,
       DECK_ROOT_PATH: ws.repo,
       DECK_BASE_BRANCH: ws.baseBranch || '',
@@ -417,14 +423,79 @@ function registerIpc() {
   // App settings that the main process needs (the agent CLI, used when a worktree's agent starts).
   handle('settings:set', (key, value) => {
     if (key === 'agent') state.settings.agent = value === 'opencode' ? 'opencode' : 'claude';
+    if (key === 'icon') state.settings.icon = ICON_IDS.includes(value) ? value : ICON_IDS[0];
     save();
     return state.settings;
+  });
+
+  // Settings → Appearance → App icon: swap the Dock icon now, and keep it for the next launch.
+  handle('app:icon', (id) => {
+    if (!ICON_IDS.includes(id)) return false;
+    APP_ICON = iconPath(id);
+    if (app.dock) app.dock.setIcon(APP_ICON);
+    return true;
+  });
+
+  // Settings → General → Reset app: wipe every workspace, saved item and preference, then restart
+  // into an empty app. Worktrees are only removed when the box is ticked.
+  handle('app:reset', async () => {
+    if (!win || win.isDestroyed()) return false;
+    const { response, checkboxChecked } = await dialog.showMessageBox(win, {
+      type: 'warning',
+      buttons: ['Cancel', 'Reset and Restart'],
+      defaultId: 0,
+      cancelId: 0,
+      message: 'Reset Pino?',
+      detail:
+        'Every workspace, repository, saved item and preference is deleted, and the app restarts empty. This cannot be undone.\n\n' +
+        'Worktrees on disk are kept unless you tick the box below.',
+      checkboxLabel: 'Also delete worktrees and their uncommitted changes',
+      checkboxChecked: false,
+    });
+    if (response !== 1) return false;
+    const repos = Object.keys(state.repos || {});
+    // Stop the store before anything is deleted, so a queued save can't recreate state.json.
+    store.disarm();
+    for (const p of ptys.values()) kill(p);
+    ptys.clear();
+    if (checkboxChecked) {
+      fs.rmSync(WORKTREE_ROOT, { recursive: true, force: true });
+      await Promise.allSettled(repos.map((root) => Git.run(root, ['worktree', 'prune'])));
+    }
+    // The whole data folder is the app's scratch space: state.json, hooks, the generated OpenCode
+    // plugin and Chromium's localStorage (tabs, app contents, preferences). clearStorageData alone
+    // leaves macOS's localStorage behind, so it all goes. Electron recreates the folder on restart.
+    fs.rmSync(DATA_DIR, { recursive: true, force: true });
+    app.relaunch();
+    app.exit(0);
+    return true;
   });
 
   // ----- repositories -----
   handle('repo:pick', async () => {
     const r = await dialog.showOpenDialog(win, { properties: ['openDirectory'], title: 'Choose a git repository' });
     return r.canceled ? null : r.filePaths[0];
+  });
+  // Welcome screen: git repos in the usual project folders, offered before opening the folder picker.
+  // Shallow on purpose — one readdir per folder, no walking your disk.
+  handle('repos:suggest', () => {
+    const bases = ['Developer', 'Projects', 'Code', 'src', 'Documents/GitHub'];
+    const found = [];
+    for (const base of bases) {
+      let entries;
+      try {
+        entries = fs.readdirSync(path.join(os.homedir(), base), { withFileTypes: true });
+      } catch {
+        continue;
+      }
+      for (const d of entries.sort((a, b) => a.name.localeCompare(b.name))) {
+        if (found.length >= 8) return found;
+        if (!d.isDirectory() || d.name.startsWith('.')) continue;
+        const dir = path.join(os.homedir(), base, d.name);
+        if (fs.existsSync(path.join(dir, '.git'))) found.push(dir);
+      }
+    }
+    return found;
   });
   handle('repo:inspect', async (dir) => {
     const root = await Git.repoRoot(dir);
@@ -645,7 +716,7 @@ function registerIpc() {
   handle('icons:manifest', icons.iconManifest);
   handle('icons:list', icons.iconNames);
 
-  // ----- opening things outside Max -----
+  // ----- opening things outside Pino -----
   handle('open:external', (url) => {
     if (/^https?:\/\//.test(url)) shell.openExternal(url);
   });

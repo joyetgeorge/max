@@ -21,7 +21,6 @@ function kindInfo(kind) {
   return TAB_KINDS[kind];
 }
 // Full-colour Material icons for the worktree tools; apps use their Phosphor icon (monochrome).
-// The negative delay keeps the Claude pulse continuous across re-renders.
 // The agent tab uses the running CLI's mark (OpenCode's is monochrome, so it's tinted white).
 const kindIcon = (kind, ws) => {
   const info = kindInfo(kind);
@@ -32,7 +31,6 @@ const kindIcon = (kind, ws) => {
     src: opencode ? 'assets/opencode.svg' : matIconSrc(info.mat),
     alt: '',
     draggable: 'false',
-    style: kind === 'claude' ? `animation-delay: -${Date.now() % 1100}ms` : null,
   });
 };
 
@@ -360,7 +358,10 @@ function showView(id) {
   for (const [vid, v] of views) v.el.classList.toggle('hidden', vid !== id);
   const ws = wsById(id);
   $('#empty').classList.toggle('hidden', !!ws);
-  if (!ws) return;
+  if (!ws) {
+    renderWelcome();
+    return;
+  }
   const v = views.get(id) || buildView(ws);
   v.el.classList.remove('hidden');
   ensureStarted(v.claude); // the agent runs whether or not its tab is open

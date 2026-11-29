@@ -1,6 +1,6 @@
 {
-  "name": "max",
-  "productName": "Max",
+  "name": "pino",
+  "productName": "Pino",
   "version": "0.2.0",
   "description": "Multi-session workspace UI for Claude Code agents",
   "main": "main/index.js",
@@ -33,8 +33,8 @@
     "electron-builder": "^26.18.0"
   },
   "build": {
-    "appId": "app.max.deck",
-    "productName": "Max",
+    "appId": "app.pino.deck",
+    "productName": "Pino",
     "directories": {
       "output": "dist",
       "buildResources": "build"
@@ -77,12 +77,12 @@
       "identity": "-",
       "hardenedRuntime": false,
       "extendInfo": {
-        "NSAppleEventsUsageDescription": "Max opens files in your editor."
+        "NSAppleEventsUsageDescription": "Pino opens files in your editor."
       },
       "icon": "build/icon.png"
     },
     "dmg": {
-      "title": "Max"
+      "title": "Pino"
     }
   }
 }

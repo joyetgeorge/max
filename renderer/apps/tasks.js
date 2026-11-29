@@ -86,7 +86,7 @@
     if (changed) TaskStore.save();
   }
   setInterval(checkDue, 20000);
-  setTimeout(checkDue, 3000); // catch anything that fell due while Max was closed
+  setTimeout(checkDue, 3000); // catch anything that fell due while Pino was closed
 
   function tasksApp() {
     const save = () => TaskStore.save();

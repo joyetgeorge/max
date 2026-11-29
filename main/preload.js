@@ -12,10 +12,13 @@ contextBridge.exposeInMainWorld('deck', {
   // Settings (⌘,) uses these: interface scale and build information.
   setZoom: (factor) => webFrame.setZoomFactor(Number(factor) || 1),
   setSetting: (key, value) => ipcRenderer.invoke('settings:set', key, value),
+  setAppIcon: (id) => ipcRenderer.invoke('app:icon', id),
+  resetApp: () => ipcRenderer.invoke('app:reset'),
   version: appInfo.version,
   versions: { electron: process.versions.electron, chrome: process.versions.chrome, node: process.versions.node },
   setActive: (id) => ipcRenderer.invoke('ws:setActive', id),
   pickRepo: () => ipcRenderer.invoke('repo:pick'),
+  suggestRepos: () => ipcRenderer.invoke('repos:suggest'),
   inspectRepo: (dir) => ipcRenderer.invoke('repo:inspect', dir),
   setRepoLogo: (root, logo) => ipcRenderer.invoke('repo:setLogo', root, logo),
   listIcons: () => ipcRenderer.invoke('icons:list'),

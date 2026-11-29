@@ -249,7 +249,7 @@ function renderSidebar() {
       collapsed ? null : h('ul', { class: 'repo-items' }, items.map((ws, j) => wsItem(ws, start + j, list))),
     );
   });
-  if (!rows.length && q) rows.push(h('li', { class: 'sidebar-empty' }, 'No matching sessions'));
+  if (!rows.length) rows.push(h('li', { class: 'sidebar-empty' }, q ? 'No matching sessions' : 'No sessions yet'));
   list.replaceChildren(...rows);
 }
 

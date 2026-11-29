@@ -110,5 +110,10 @@ module.exports = function createStore(dataDir, { readOnly = false } = {}) {
       clearTimeout(timer);
       write();
     },
+    // Settings → Reset app deletes state.json and restarts: drop pending writes and never write again.
+    disarm() {
+      clearTimeout(timer);
+      readOnly = true;
+    },
   };
 };

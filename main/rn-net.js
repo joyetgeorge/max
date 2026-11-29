@@ -91,7 +91,7 @@ const RECORDER = `(function () {
 
 // Also runs inside the app: forwards console.* calls and uncaught errors (the RN Console app)
 // through the `__maxLog` binding. Arguments are serialised here, cycle- and depth-safe, so
-// objects arrive whole and can be expanded in Max. Installed with the network recorder, once
+// objects arrive whole and can be expanded in Pino. Installed with the network recorder, once
 // XMLHttpRequest exists — by then React Native has set up its console polyfill.
 const LOGGER = `(function () {
   var g = globalThis;

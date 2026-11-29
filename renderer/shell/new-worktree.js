@@ -27,6 +27,51 @@ function recentRepos() {
   return [...new Set([...known, ...fromWs])];
 }
 
+// ---------- welcome screen (no worktrees yet) ----------
+// Recent repositories, plus git folders found in the usual places, one click from the new-worktree
+// sheet. Suggestions are asked for once per session and filtered against what you already opened.
+let welcomeSuggestions = [];
+let welcomeSuggestionsAsked = false;
+
+function welcomeRow(root) {
+  const parent = root.replace(/\/[^/]+$/, '');
+  return h(
+    'li',
+    {},
+    h(
+      'button',
+      { class: 'welcome-repo', title: shortPath(root), onclick: () => openModal(root) },
+      icon('folder-simple'),
+      h('span', { class: 'w-name' }, repoName(root)),
+      h('span', { class: 'w-path' }, shortPath(parent)),
+    ),
+  );
+}
+
+function renderWelcome() {
+  const list = $('#welcome-repos');
+  if (!list) return;
+  if (!welcomeSuggestionsAsked) {
+    welcomeSuggestionsAsked = true;
+    deck
+      .suggestRepos?.()
+      .then((rows) => {
+        welcomeSuggestions = Array.isArray(rows) ? rows : [];
+        renderWelcome();
+      })
+      .catch(() => {});
+  }
+  const rows = recentRepos().slice(0, 4);
+  const seen = new Set(rows);
+  for (const root of welcomeSuggestions) {
+    if (rows.length >= 6) break;
+    if (seen.has(root)) continue;
+    seen.add(root);
+    rows.push(root);
+  }
+  list.replaceChildren(...rows.map(welcomeRow));
+}
+
 async function loadRepo(dir) {
   f.error.textContent = '';
   f.base.replaceChildren();
@@ -46,24 +91,21 @@ async function loadRepo(dir) {
 
 async function openModal(preferRepo) {
   const repos = recentRepos();
+  // First run: choose a folder before the sheet opens, so cancelling the picker cancels cleanly.
+  const dir = (typeof preferRepo === 'string' && preferRepo) || wsById(S.activeId)?.repo || repos[0] || (await deck.pickRepo());
+  if (!dir) return;
   f.repo.replaceChildren(...repos.map((r) => h('option', { value: r }, shortPath(r))));
   f.name.value = '';
   f.prompt.value = '';
   f.error.textContent = '';
+  f.submit.disabled = true;
   $('#f-base-label').textContent = f.worktree.checked ? 'Base branch' : 'Branch (checked out in the repo)';
   f.sub.innerHTML = f.worktree.checked ? WORKTREE_SUB : SHARED_SUB;
   f.submit.textContent = f.worktree.checked ? 'Create worktree' : 'Create session';
   f.setupWrap.classList.toggle('hidden', !f.worktree.checked);
   modal.classList.remove('hidden');
-  const current = (typeof preferRepo === 'string' && preferRepo) || wsById(S.activeId)?.repo || repos[0];
-  if (current) {
-    await loadRepo(current);
-    f.prompt.focus();
-  } else {
-    f.submit.disabled = true;
-    const dir = await deck.pickRepo();
-    if (dir) await loadRepo(dir);
-  }
+  await loadRepo(dir);
+  f.prompt.focus();
 }
 const closeModal = () => {
   modal.classList.add('hidden');
@@ -120,4 +162,11 @@ $('#new-form').addEventListener('submit', async (e) => {
     f.submit.disabled = false;
   }
 });
-$('#btn-new-empty').addEventListener('click', () => openModal());
+// Welcome screen: pick a folder first, then fill in the sheet. ⌘N keeps its quicker behaviour
+// (the active or most recent repository is preselected).
+async function openWelcome() {
+  const dir = await deck.pickRepo();
+  if (dir) await openModal(dir);
+}
+
+$('#btn-new-empty').addEventListener('click', () => openWelcome());
